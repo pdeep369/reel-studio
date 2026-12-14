@@ -58,7 +58,7 @@ function buildEditor() {
   const issuesBtn = h('button', { type: 'button', class: 'icon-btn issues', id: 'issues-btn', 'aria-label': 'Issues: 0', title: 'Issues', 'data-count': '0', onClick: () => showIssues() }, icon('warn', 20), h('b', { text: '' }));
   const nameBtn = h('button', { type: 'button', class: 'ed-name', id: 'ed-name', title: 'Rename', onClick: async () => { const n = await askText('Rename reel', store.project.name); if (n && n.trim()) { edit(p => { p.name = n.trim(); }, { tl: false }); nameBtn.textContent = n.trim(); } } });
   nameBtn.textContent = store.project.name;
-  const exportBtn = btn('Export', { kind: 'primary', icon: 'export', onClick: () => (openExport ? openExport(ed) : toast('Export is loading', { type: 'warn' })) });
+  const exportBtn = btn('Export', { kind: 'primary', icon: 'export', title: 'Export', onClick: () => (openExport ? openExport(ed) : toast('Export is loading', { type: 'warn' })) });
   const bar = h('header', { class: 'edbar' }, btn('', { icon: 'back', kind: 'ghost', title: 'Back', onClick: () => back() }), nameBtn, h('span', { class: 'grow' }), savedEl, issuesBtn, iconBtn('more', 'More', () => moreMenu()), exportBtn);
 
   const ed = { get time() { return player.time; }, get playing() { return player.playing; } };
@@ -208,7 +208,7 @@ function buildEditor() {
   const ro = new ResizeObserver(() => sizeStage()); ro.observe(stage);
 
   // ---------- time display ----------
-  function updateTC() { tc.textContent = `${fmtTime(player.time, 1)} / ${fmtTime(M.duration(store.project), 1)}`; }
+  function updateTC() { const d = M.duration(store.project); tc.textContent = window.innerWidth < 420 ? `${fmtTime(player.time, 1)} / ${fmtTime(d, 0)}` : `${fmtTime(player.time, 1)} / ${fmtTime(d, 1)}`; }
 
   // ---------- preview handles ----------
   const kOf = () => (pv.width ? cssW / pv.width : 1);

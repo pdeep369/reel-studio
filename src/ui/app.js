@@ -155,7 +155,7 @@ function parseHash() {
   const [name, id] = raw.split('/');
   return { name: name || 'home', params: id ? { id } : {} };
 }
-/** Shows a screen: home | formats | editor | converter | brand | settings | help. */
+/** Shows a screen: home | formats | editor | converter | brand | options | help. ("settings" is reserved by claude.ai.) */
 export async function go(name, params = {}, { push = true } = {}) {
   if (!screens.has(name)) name = 'home';
   const seq = ++navSeq;

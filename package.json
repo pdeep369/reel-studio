@@ -8,7 +8,8 @@
   },
   "scripts": {
     "build": "node build.mjs",
-    "test": "node --test tests/unit/*.test.mjs"
+    "test": "node --test tests/unit/*.test.mjs",
+    "test:e2e": "for t in tests/e2e/test_*.py; do python3 $t || exit 1; done"
   },
   "keywords": [],
   "author": "",

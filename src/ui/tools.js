@@ -159,7 +159,7 @@ registerScreen('brand', async () => {
 
 // ---------------- Settings ----------------
 const ROUTE_NAME = { claude: 'Claude (inside Claude)', anthropic: 'your Claude API key', openai: 'your OpenAI API key', gemini: 'your Gemini API key', paste: 'copy and paste with any AI chat' };
-registerScreen('settings', async () => {
+registerScreen('options', async () => {
   const s = clone(getAiSettings());
   const routeLine = h('p', { class: 'route' });
   const paintRoute = () => { routeLine.textContent = 'AI requests go to: ' + ROUTE_NAME[activeRoute()] + '.'; };
@@ -189,7 +189,7 @@ registerScreen('settings', async () => {
     : env.isIOS ? 'In Safari, tap Share, then Add to Home Screen. Reel Studio then opens like an app.'
     : env.isAndroid ? 'In Chrome, tap ⋮, then Install app (or Add to Home screen).'
     : 'In Chrome or Edge, use the install icon in the address bar, or ⋮ → Install Reel Studio.';
-  const el = page('settings', 'Settings',
+  const el = page('options', 'Settings',
     section('AI helpers (optional)',
       h('p', { class: 'mute', text: 'Everything works without AI. With it, Reel Studio ranks formats for your subject, writes text and hashtags, makes captions from speech and translates them.' }),
       routeLine,

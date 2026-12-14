@@ -116,7 +116,7 @@ registerScreen('home', async () => {
   const el = h('main', { class: 'screen home', id: 'screen-home' },
     h('header', { class: 'topbar' },
       h('div', { class: 'wordmark' }, h('span', { class: 'mark', 'aria-hidden': 'true' }), 'Reel Studio'),
-      iconBtn('help', 'Help', () => go('help')), iconBtn('settings', 'Settings', () => go('settings'))),
+      iconBtn('help', 'Help', () => go('help')), iconBtn('settings', 'Settings', () => go('options'))),
     h('section', { class: 'hero' },
       h('h1', { id: 'home-title', text: 'What\'s your reel about?' }),
       h('p', { class: 'lede', text: 'Type a few words, pick one of six ready formats, add your clips. The reel is cut to the beat for you, and you can change anything after.' }),
