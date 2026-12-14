@@ -10,7 +10,9 @@ import * as removal from './removal.js';
 import * as audio from './audio.js';
 import * as synth from './synth.js';
 import * as dsp from './dsp.js';
+import * as player from './player.js';
+import * as frames from './frames.js';
 
-window.__rs = { mods: { model, storage, projectfile, media, platform, render, looks, removal, audio, synth, dsp } };
+window.__rs = { mods: { model, storage, projectfile, media, platform, render, looks, removal, audio, synth, dsp, player, frames } };
 const app = document.getElementById('app');
 app.innerHTML = '<main class="home"><h1>Reel Studio</h1></main>';
