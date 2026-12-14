@@ -12,13 +12,13 @@ test('extractJson reads fenced json and json wrapped in prose', () => {
 
 test('parseIdeas keeps valid ids, fills to six, and keeps only known fields', () => {
   const fs = suggestFormats('trip');
-  const txt = JSON.stringify({ order: ['trip_dump', 'bogus', 'trip_sign'], fields: { trip_sign: { place: 'Jibhi', evil: 'x' }, bogus: { a: 1 } }, caption: 'Hello', hashtags: ['travel', '#Jibhi'] });
+  const txt = JSON.stringify({ order: ['trip_dump', 'bogus', 'trip_sign'], fields: { trip_sign: { place: 'Manali', evil: 'x' }, bogus: { a: 1 } }, caption: 'Hello', hashtags: ['travel', '#Manali'] });
   const r = parseIdeas(txt, fs);
   assert.equal(r.order.length, 6);
   assert.deepEqual(r.order.slice(0, 2), ['trip_dump', 'trip_sign']);
-  assert.deepEqual(r.fields.trip_sign, { place: 'Jibhi' });
+  assert.deepEqual(r.fields.trip_sign, { place: 'Manali' });
   assert.equal(r.fields.bogus, undefined);
-  assert.deepEqual(r.hashtags, ['#travel', '#Jibhi']);
+  assert.deepEqual(r.hashtags, ['#travel', '#Manali']);
 });
 
 test('ideasPrompt names the subject, the format ids and asks for JSON', () => {

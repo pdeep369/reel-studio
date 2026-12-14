@@ -204,7 +204,7 @@ tests/e2e/*.py               Playwright scenarios (served from dist/)
 
 **Interfaces:** `scanVideo(item, {maxSamples:40}) → Promise<{t:Float32Array, score:Float32Array}>`; `bestStart(scan, len, from, to) → number`; `CATEGORIES` (trip, event, wedding, sports, session, other); `FORMATS` (≥30, each `{id,name,cats,why,len,clips:[min,max],music:{style,bpm},look:{filter,amt},frame,font,textPreset,fields:[{key,label,ph}],seq:[segments],repeat:[from,to],end:'brand'|null,caption,tags}`); `detectCategory(subject) → id`; `suggestFormats(cat, subject) → Format[6]`; `fillText(tpl, fields) → string`; `buildFromFormat(fmt, {items, scans, fields, music, length, brand, subject}) → Project`.
 
-- [ ] Step 1: Tests: detectCategory("Annual sports day 2026")='sports', "Riya weds Arjun"='wedding', "Jibhi trip"='trip', "Workshop on drones"='session', "college fest"='event'; every category returns 6 unique formats; build with 1 photo + length 15 → duration 15 ± 0.5 and ≥ 4 clips (reuse); build with 8 videos, auto → duration within format len ± 2 beats; blank field → that text overlay omitted; brand on → last overlay is end card; all clip cuts land on beat grid (±0.02 s).
+- [ ] Step 1: Tests: detectCategory("Annual sports day 2026")='sports', "Riya weds Arjun"='wedding', "Manali trip"='trip', "Workshop on drones"='session', "college fest"='event'; every category returns 6 unique formats; build with 1 photo + length 15 → duration 15 ± 0.5 and ≥ 4 clips (reuse); build with 8 videos, auto → duration within format len ± 2 beats; blank field → that text overlay omitted; brand on → last overlay is end card; all clip cuts land on beat grid (±0.02 s).
 - [ ] Step 2: FAIL. Step 3: Implement. Step 4: PASS. Step 5: Commit.
 
 ### Task 11: AI and issues

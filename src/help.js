@@ -15,7 +15,7 @@ export const HELP = [
   ] },
   { id: 'format', title: 'Make a reel from a ready format', body: [
     { steps: [
-      'On Home, type what your reel is about, for example "Annual sports day 2026" or "Jibhi trip with college friends".',
+      'On Home, type what your reel is about, for example "Annual sports day 2026" or "Manali trip with college friends".',
       'The category (Trip, Event, Wedding, Sports day, Session promo or Other) is picked from your words. Tap another chip to change it.',
       'Tap Show formats. You get six format cards for that category, plus Free edit. Each card shows its length, how many clips it needs, the music style and why it works. The small preview plays the format.',
       'Pick a card. In the setup sheet, add your clips (you can select several at once), fill in the 2 to 4 text boxes, and choose the music, the length (Auto, 15, 30 or 60 seconds) and whether to use your brand kit.',

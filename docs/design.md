@@ -1,10 +1,10 @@
 # Reel Studio — design (v2, approved 14 Dec 2026)
 
-v1 plus Deep's second round of changes and his answers to my questions. He chose to have everything built in one go.
+v1 plus the owner's second round of changes and their answers to my questions. They chose to have everything built in one go.
 
 ## What it's for
 
-Deep and his team make reels, mostly for Instagram and sometimes for YouTube Shorts: trips, major events, weddings, sports days and session promotions. It has to be universal, not tied to one genre.
+The owner and their team make reels, mostly for Instagram and sometimes for YouTube Shorts: trips, major events, weddings, sports days and session promotions. It has to be universal, not tied to one genre.
 
 What the app has to do:
 
@@ -13,7 +13,7 @@ What the app has to do:
 - Work on a laptop, an iPhone or an Android phone, **without a Claude subscription**.
 - Treat AI (Claude or another model) as optional extras.
 
-## Decisions (from Deep)
+## Decisions (from the owner)
 
 - **Music:** music, songs and sound cuts come from his own downloaded files. He can add several, merge them, cut them and change their lengths.
 - **Saving:** a Save button plus auto-save. To continue on another device he saves a **project file** and opens it there. There's no Google Drive sync.
@@ -25,7 +25,7 @@ What the app has to do:
 - **iPhone videos:** a converter from MOV to MP4 that keeps the sound.
 - **Hosting:** "whatever suits best for all". **My call:**
   - One self-contained web app (a single `index.html` with an optional offline helper file).
-  - Published as a Claude artifact for Deep right away.
+  - Published as a Claude artifact for the owner right away.
   - Shipped as a zip that works on any free static host. I recommend GitHub Pages; Netlify drag-and-drop is the no-setup route. I can publish to GitHub Pages myself if he connects GitHub.
   - It can be installed to a phone's home screen when hosted.
 
@@ -41,7 +41,7 @@ What the app has to do:
 5. **Runs anywhere:** no subscription needed. AI is optional, through three routes: Claude when the app is opened inside Claude, the user's own API key (Claude, OpenAI or Gemini), or a ready-made prompt copied into any free AI chat and the answer pasted back.
 6. **Manual:** a Claude Doc (exportable to PDF or Word) plus an in-app help page with the same content for teammates.
 
-## Not possible in a browser (told to Deep)
+## Not possible in a browser (told to the owner)
 
 - Removing large objects or people from the main shot the way CapCut's AI does. The app gives workarounds instead: a clean patch from another moment on a steady shot, a patch from another spot, crop or zoom, cover with a sticker, or cut the moment.
 - Video stabilisation.

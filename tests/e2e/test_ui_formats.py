@@ -23,7 +23,7 @@ with sync_playwright() as p:
     page.get_by_role('button', name='Rank with AI').click()
     page.wait_for_selector('#ai-paste')
     c.ok('Annual sports day' in page.input_value('#ai-prompt'), 'prompt mentions the subject')
-    answer = {'order': ['sp_team', 'sp_score', 'sp_finish', 'sp_podium', 'sp_countdown', 'sp_top5'], 'fields': {'sp_score': {'title': 'Sports Day AI', 'school': 'AVD'}},
+    answer = {'order': ['sp_team', 'sp_score', 'sp_finish', 'sp_podium', 'sp_countdown', 'sp_top5'], 'fields': {'sp_score': {'title': 'Sports Day AI', 'school': 'GVS'}},
               'caption': 'Who won? Watch till the end 🏆', 'hashtags': ['#sportsday', 'school'], 'hooks': {'sp_team': 'Every house gets a moment'}}
     page.fill('#ai-answer', 'Sure! ```json\n' + json.dumps(answer) + '\n```')
     page.get_by_role('button', name='Use this answer').click()
@@ -39,7 +39,7 @@ with sync_playwright() as p:
     fc.value.set_files([media('clip_a.mp4'), media('clip_b.mp4'), media('photo.jpg')])
     page.wait_for_function("document.querySelectorAll('#setup-sheet .pick-thumb').length === 3", timeout=20000)
     page.fill('#field-title', 'Annual Sports Day 2026')
-    page.fill('#field-school', 'Atmiya Vidhya Dham')
+    page.fill('#field-school', 'Green Valley School')
     page.get_by_role('radio', name='Built-in beat').click()
     page.screenshot(path='/tmp/shot_setup_phone.png')
     page.get_by_role('button', name='Make my reel').click()

@@ -102,7 +102,7 @@ registerScreen('home', async () => {
   const paintChips = () => { for (const b of chipsEl.children) b.setAttribute('aria-pressed', String(b.dataset.id === cat)); };
   for (const c of CATEGORIES) chipsEl.appendChild(h('button', { type: 'button', class: 'cat-chip', 'data-id': c.id, 'aria-pressed': 'false', text: c.name, onClick: () => { cat = c.id; manual = true; store.ui.cat = cat; paintChips(); redraw(); } }));
   paintChips();
-  const subject = h('input', { id: 'subject', type: 'text', value: store.ui.subject, placeholder: 'e.g. Jibhi trip with college friends', autocomplete: 'off', enterkeyhint: 'go', 'aria-labelledby': 'home-title' });
+  const subject = h('input', { id: 'subject', type: 'text', value: store.ui.subject, placeholder: 'e.g. Manali trip with college friends', autocomplete: 'off', enterkeyhint: 'go', 'aria-labelledby': 'home-title' });
   subject.addEventListener('input', () => {
     store.ui.subject = subject.value; saveSubject(subject.value);
     if (!subject.value.trim()) { manual = false; store.ui.cat = null; }

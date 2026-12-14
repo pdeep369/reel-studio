@@ -42,7 +42,7 @@ export const FORMATS = [
     ], caption: '{title} ✨ {sub}', tags: ['travel', 'travelreels', 'trip', 'wanderlust', 'explore', 'reelsindia'] },
   { id: 'trip_sign', name: 'This is your sign', cats: ['trip', 'other'], len: 15, clips: [4, 8], music: { style: 'lofi', bpm: 80 }, look: { filter: 'golden', amt: 0.7 },
     why: 'The "this is your sign" trend turns your clips into an invitation to go.',
-    fields: [{ key: 'place', label: 'Place', ph: 'Jibhi' }],
+    fields: [{ key: 'place', label: 'Place', ph: 'Manali' }],
     segs: [
       { beats: 4, speed: 0.6, smooth: true, text: [T('This is your sign to visit {place}', 'clean', 0.45, { size: 64, anim: 'typewriter', len: 4 })], tr: TR('fade', 0.6) },
       { beats: 2, repeat: 1, tr: [TR('fade', 0.4)] },
@@ -168,7 +168,7 @@ export const FORMATS = [
   // ---------------- Sports day ----------------
   { id: 'sp_score', name: 'Scoreboard highlights', cats: ['sports'], len: 20, clips: [6, 14], music: { style: 'sports', bpm: 128 }, look: { filter: 'sports', amt: 0.7 },
     why: 'A live-scoreboard frame and hard cuts make it feel like real match coverage.',
-    fields: [{ key: 'title', label: 'Event', ph: 'Sports Day 2026' }, { key: 'school', label: 'School / club', ph: 'Atmiya Vidhya Dham' }],
+    fields: [{ key: 'title', label: 'Event', ph: 'Sports Day 2026' }, { key: 'school', label: 'School / club', ph: 'Green Valley School' }],
     frame: { kind: 'scoreboard', text: '{title}' },
     segs: [
       { beats: 4, text: [T('{title}', 'title', 0.45, { anim: 'pop' })], tr: TR('flash', 0.2) },

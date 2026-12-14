@@ -12,7 +12,7 @@ const fmt = id => FORMATS.find(f => f.id === id);
 test('detectCategory maps subjects to categories', () => {
   assert.equal(detectCategory('Annual sports day 2026'), 'sports');
   assert.equal(detectCategory('Riya weds Arjun'), 'wedding');
-  assert.equal(detectCategory('Jibhi trip with college friends'), 'trip');
+  assert.equal(detectCategory('Manali trip with college friends'), 'trip');
   assert.equal(detectCategory('Workshop on drones'), 'session');
   assert.equal(detectCategory('college fest night'), 'event');
   assert.equal(detectCategory('my cat'), 'other');
@@ -27,13 +27,13 @@ test('six unique formats per category and at least 30 formats overall', () => {
 });
 
 test('fillText substitutes fields and returns empty when a field is blank', () => {
-  assert.equal(fillText('{title} — {place}', { title: 'Trip', place: 'Jibhi' }), 'Trip — Jibhi');
+  assert.equal(fillText('{title} — {place}', { title: 'Trip', place: 'Manali' }), 'Trip — Manali');
   assert.equal(fillText('Day {n} at {place}', { n: '2', place: ' ' }), '');
   assert.equal(fillText('Plain', {}), 'Plain');
 });
 
 test('one photo at 15 s still makes a full reel by reusing it', () => {
-  const p = buildFromFormat(fmt('trip_beat'), { items: [photo(1)], fields: { title: 'Jibhi 2027' }, length: 15, music: { type: 'original' } });
+  const p = buildFromFormat(fmt('trip_beat'), { items: [photo(1)], fields: { title: 'Manali 2027' }, length: 15, music: { type: 'original' } });
   assert.ok(Math.abs(duration(p) - 15) <= 0.5, `dur ${duration(p)}`);
   assert.ok(p.clips.length >= 4);
   assert.ok(p.clips.every(c => c.kind === 'image' && c.ken));

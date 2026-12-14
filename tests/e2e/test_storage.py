@@ -9,7 +9,7 @@ with sync_playwright() as p:
       pr.clips.push(model.newClip({id:'m_test', type:'video', duration: 2}));
       await storage.putMedia({id:'m_test', name:'clip.mp4', type:'video', size: 123456}, new Blob([new Uint8Array(123456).fill(7)], {type:'video/mp4'}));
       await storage.putProject(pr);
-      await storage.setKV('brand', {name:'Enercomp'});
+      await storage.setKV('brand', {name:'Sunrise Events'});
     }""")
     page.reload()
     page.wait_for_function("window.__rs && window.__rs.mods && window.__rs.mods.storage", timeout=8000)
@@ -28,7 +28,7 @@ with sync_playwright() as p:
     c.ok('Saved trip' in r['names'], 'project listed after reload')
     c.ok(r['clipMedia'] == 'm_test', 'project content restored')
     c.ok(r['size'] == 123456 and r['meta'] == 'clip.mp4', 'media blob restored with metadata')
-    c.ok(r['kv'] == {'name': 'Enercomp'}, 'kv value restored')
+    c.ok(r['kv'] == {'name': 'Sunrise Events'}, 'kv value restored')
     c.ok(r['hasEst'], 'storage estimate works')
     c.ok(r['after'] == 0 and r['gone'], 'delete removes project and its unused media')
     rt = page.evaluate("""async () => {

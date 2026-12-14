@@ -129,7 +129,7 @@ registerScreen('brand', async () => {
     h('div', { class: 'brand-grid' },
       h('div', { class: 'brand-form' },
         section('Name and contact',
-          txt('Name or organisation', 'name', 'Enercomp Solutions', 'brand-name'),
+          txt('Name or organisation', 'name', 'Sunrise Events', 'brand-name'),
           txt('@handle', 'handle', '@yourhandle', 'brand-handle'),
           txt('Call to action', 'cta', 'Follow for more', 'brand-cta'),
           txt('Contact (phone, website or email)', 'contact', 'www.example.com', 'brand-contact')),
