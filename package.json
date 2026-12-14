@@ -7,7 +7,8 @@
     "doc": "docs"
   },
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "build": "node build.mjs",
+    "test": "node --test tests/unit/"
   },
   "keywords": [],
   "author": "",
@@ -16,5 +17,6 @@
     "@mediabunny/aac-encoder": "1.66.5",
     "esbuild": "0.25.10",
     "mediabunny": "1.66.5"
-  }
+  },
+  "type": "module"
 }
