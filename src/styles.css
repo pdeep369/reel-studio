@@ -540,3 +540,14 @@ body:has(#screen-editor) .toasts{bottom:auto;top:calc(62px + env(safe-area-inset
 .pv-time{display:block;text-align:center;font-variant-numeric:tabular-nums;color:var(--mute);font-size:13px;margin-top:6px}
 .fmt-row .row-strip{display:block;width:100%;height:auto;margin:8px 0 4px;border-radius:6px}
 .own-acts{display:flex;align-items:center;gap:4px;margin-left:auto;flex:none}
+
+/* my formats */
+.my-formats{margin:0 0 18px}
+.my-formats h2{font-size:18px;margin:0 0 10px}
+.mf-row{display:flex;gap:12px;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin}
+.mf-card{flex:none;width:140px;display:flex;flex-direction:column;gap:3px;padding:8px;border:1px solid var(--line);border-radius:16px;background:var(--s1)}
+.mf-cover{width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:10px;background:var(--s2);display:block;margin-bottom:4px}
+.mf-cover.blank{display:grid;place-items:center;font:800 30px var(--head);color:var(--mari)}
+.mf-card strong{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mf-card .mute{font-size:12px}
+.mf-acts{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-top:4px}

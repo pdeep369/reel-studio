@@ -18,6 +18,7 @@ import * as builder from './builder.js';
 import * as analyze from './analyze.js';
 import * as ai from './ai.js';
 import * as issues from './issues.js';
+import * as myformats from './myformats.js';
 import * as app from './ui/app.js';
 import './ui/home.js';
 import './ui/formats.js';
@@ -25,5 +26,5 @@ import './ui/editor.js';
 import './ui/tools.js';
 import './ui/export.js';
 
-window.__rs = { mods: { model, storage, projectfile, media, platform, render, looks, removal, audio, synth, dsp, player, frames, exporter, converter, builder, analyze, ai, issues }, app };
+window.__rs = { mods: { model, storage, projectfile, media, platform, render, looks, removal, audio, synth, dsp, player, frames, exporter, converter, builder, analyze, ai, issues, myformats }, app };
 app.boot().catch(app.fatal);

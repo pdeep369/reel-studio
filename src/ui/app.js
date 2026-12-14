@@ -9,6 +9,7 @@ import { env, saveBlob, initPlatform, registerServiceWorker } from '../platform.
 import { setAiSettings } from '../ai.js';
 import { loadFontCss, registerFont } from '../text.js';
 import { toast, showError, confirmBox } from './widgets.js';
+import { templateFromProject } from '../myformats.js';
 import { h, mount } from './dom.js';
 
 export const DEFAULT_BRAND = () => ({ name: '', handle: '', contact: '', cta: 'Follow for more', colors: ['#F6A623', '#1E1C24', '#FFFFFF'], fontHead: 'Baloo Bhai 2', fontBody: 'Mukta', logo: null, watermark: { on: false, corner: 'tr', opacity: 0.85, size: 0.16 }, endCard: true, endStyle: 'gradient' });
@@ -243,3 +244,22 @@ export function fatal(e) {
   const root = document.getElementById('app');
   mount(root, h('div', { class: 'boot' }, h('p', { text: 'Reel Studio could not start: ' + (e && (e.message || e)) }), h('p', { class: 'mute', text: 'Reload the page. If it keeps failing, try Chrome, Edge or Safari.' })));
 }
+
+// ---------- My formats (saved styles) ----------
+let memFormats = [];
+export async function listMyFormats() {
+  if (!store.ui.storageOk) return memFormats;
+  try { return (await storage.getKV('myFormats')) || []; } catch { return memFormats; }
+}
+async function putMyFormats(list) {
+  memFormats = list;
+  if (!store.ui.storageOk) { toast('Saved for this visit only', { type: 'warn', fix: 'This browser is blocking storage, so My formats are lost when the page closes' }); return; }
+  try { await storage.setKV('myFormats', list); } catch (e) { showError({ msg: 'Couldn\'t save My formats', fix: e.code === 'quota' ? 'Storage is full: delete old reels from Home' : 'Try again' }); }
+}
+export async function saveMyFormat({ name, project, cover = null }) {
+  const mf = { id: uid('mf'), name, created: Date.now(), cover: cover || project.meta?.thumb || null, tpl: templateFromProject(project, { brand: store.brand }) };
+  await putMyFormats([mf, ...(await listMyFormats())]);
+  return mf;
+}
+export async function deleteMyFormat(id) { await putMyFormats((await listMyFormats()).filter(f => f.id !== id)); }
+export async function renameMyFormat(id, name) { const list = await listMyFormats(); const f = list.find(x => x.id === id); if (f) { f.name = name; await putMyFormats(list); } }

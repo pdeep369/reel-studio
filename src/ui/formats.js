@@ -2,7 +2,9 @@
 import { h, mount } from './dom.js';
 import { icon } from './icons.js';
 import { btn, iconBtn, sheet, toast, showError, segmented, select, toggle, field, input, progressBox } from './widgets.js';
-import { store, back, go, registerScreen, importMedia, setProject, saveNow, createProject, edit, undo, restoreMedia } from './app.js';
+import { store, back, go, registerScreen, importMedia, setProject, saveNow, createProject, edit, undo, restoreMedia, listMyFormats, deleteMyFormat, renameMyFormat } from './app.js';
+import { projectFromTemplate, templateTexts, templateMedia, slotCount } from '../myformats.js';
+import { askText, confirmBox } from './widgets.js';
 import { fitCanvas, drawMini, drawInto, playLoop, stillsSource } from './mini.js';
 import { createPlayer } from '../player.js';
 import { pickFiles as pickMedia } from '../platform.js';
@@ -328,6 +330,75 @@ function openSetup(f, ctx) {
     h('div', { class: 'sticky-actions' }, btn('Make my reel', { kind: 'primary big', icon: 'wand', onClick: () => make().catch(showError) }))), { id: 'setup-sheet', wide: true });
 }
 
+// ---------------- my formats ----------------
+function clipPicker(st, onChange) {
+  const thumbs = h('div', { class: 'pick-grid' });
+  const paint = () => {
+    mount(thumbs, ...st.items.map((it, i) => {
+      const box = h('div', { class: 'pick-thumb', title: it.name }, h('span', { class: 'pick-n', text: String(i + 1) }), it.type === 'video' ? h('span', { class: 'pick-dur', text: fmtTime(it.duration || 0, 0) }) : null,
+        h('button', { type: 'button', class: 'pick-x', 'aria-label': `Remove ${it.name}`, onClick: () => { st.items.splice(i, 1); paint(); onChange(); } }, icon('close', 14)));
+      media.frameAt(it, Math.min(1, (it.duration || 0) / 2), 140).then(cv => { cv.className = 'pick-img'; box.prepend(cv); }).catch(() => {});
+      return box;
+    }));
+  };
+  const add = async () => {
+    const files = await pickMedia({ accept: 'video/*,image/*,.mov,.MOV,.heic', multiple: true });
+    if (!files.length) return;
+    const t = toast(`Adding ${files.length} file${files.length > 1 ? 's' : ''}…`, { ms: 60000 });
+    try { st.items.push(...(await importMedia(files)).filter(it => ['video', 'image', 'gif'].includes(it.type))); } finally { t.remove(); }
+    paint(); onChange();
+  };
+  paint();
+  return { thumbs, add };
+}
+/** One tap: add new clips, change the words, and the reel is made in the saved style. */
+function openMySetup(mf) {
+  const tpl = mf.tpl, n = slotCount(tpl), texts = templateTexts(tpl);
+  const st = { items: [...(store.ui.ownClips || [])], texts: Object.fromEntries(texts.map(t => [t.id, t.text])) };
+  const count = h('p', { class: 'mute small' });
+  const paintCount = () => { count.textContent = `This style takes ${n} clip${n === 1 ? '' : 's'}, used in the order you add them.` + (st.items.length > n ? ` The first ${n} are used.` : st.items.length && st.items.length < n ? ' Some will be used twice.' : ''); };
+  const picker = clipPicker(st, paintCount);
+  paintCount();
+  const make = async () => {
+    if (!st.items.length) { toast('Add at least one video or photo', { type: 'warn', fix: 'Tap Add clips' }); return; }
+    const missing = await restoreMedia(templateMedia(tpl));
+    if (missing.length) toast('The music or logo of this style is missing on this device', { type: 'warn', fix: 'Add music again in the editor' });
+    const p = projectFromTemplate(tpl, st.items, { texts: st.texts, name: (store.ui.subject || '').trim() || mf.name });
+    setProject(p);
+    await saveNow();
+    s.close();
+    go('editor', { id: p.id });
+    toast('Your reel is ready', { type: 'ok', fix: 'Play it, change anything, then tap Export' });
+  };
+  const s = sheet(mf.name, h('div', { class: 'setup' },
+    h('section', {}, h('h3', { text: 'Clips' }), count, picker.thumbs, btn('Add clips', { icon: 'plus', onClick: () => picker.add().catch(showError) })),
+    texts.length ? h('section', {}, h('h3', { text: 'Words on the reel' }), h('p', { class: 'mute small', text: 'Change them for this reel. Leave one empty to remove it.' }),
+      ...texts.map((t, i) => field(`Text ${i + 1}`, input(t.text, { maxlength: 160, onInput: v => { st.texts[t.id] = v; } })))) : null,
+    h('p', { class: 'mute small', text: 'Music, look, text styles and timing stay as saved.' }),
+    h('div', { class: 'sticky-actions' }, btn('Make my reel', { kind: 'primary big', icon: 'wand', onClick: () => make().catch(e => showError(e, 'Couldn\'t make the reel')) }))), { id: 'my-setup', wide: true });
+}
+function myMenu(mf, refresh) {
+  let s;
+  const act = (label, ic, fn, kind = '') => btn(label, { icon: ic, kind: 'list ' + kind, onClick: async () => { s.close(); try { await fn(); } catch (e) { showError(e); } } });
+  s = sheet(mf.name, h('div', { class: 'menu' },
+    act('Rename', 'text', async () => { const n = await askText('Rename format', mf.name); if (n && n.trim()) { await renameMyFormat(mf.id, n.trim()); refresh(); } }),
+    act('Delete', 'trash', async () => { if (await confirmBox(`Delete "${mf.name}"?`, { ok: 'Delete', danger: true, detail: 'Reels you already made with it stay as they are.' })) { await deleteMyFormat(mf.id); toast('Format deleted', { type: 'ok' }); refresh(); } }, 'danger')));
+}
+async function paintMine(row) {
+  let list = [];
+  try { list = await listMyFormats(); } catch { list = []; }
+  row.classList.toggle('my-formats', list.length > 0);
+  if (!list.length) { mount(row); return; }
+  const refresh = () => paintMine(row);
+  mount(row, h('h2', { text: 'My formats' }), h('div', { class: 'mf-row' }, list.map(mf => {
+    const n = slotCount(mf.tpl);
+    return h('article', { class: 'mf-card' },
+      mf.cover ? h('img', { class: 'mf-cover', src: mf.cover, alt: '' }) : h('span', { class: 'mf-cover blank', text: (mf.name || 'M').slice(0, 1).toUpperCase() }),
+      h('strong', { text: mf.name }), h('span', { class: 'mute', text: `${n} clip${n === 1 ? '' : 's'} · ${fmtTime(mf.tpl.dur || 0, 0)}` }),
+      h('div', { class: 'mf-acts' }, btn('Use', { kind: 'primary', small: true, onClick: () => openMySetup(mf) }), iconBtn('more', `More for ${mf.name}`, () => myMenu(mf, refresh))));
+  })));
+}
+
 // ---------------- screen ----------------
 registerScreen('formats', () => {
   const subject = (store.ui.subject || '').trim();
@@ -337,6 +408,8 @@ registerScreen('formats', () => {
   const title = h('h1', {});
   const chips = h('div', { class: 'chips cats', role: 'group', 'aria-label': 'What kind of reel' }, CATEGORIES.map(c => h('button', { type: 'button', class: 'cat-chip', 'data-id': c.id, 'aria-pressed': String(c.id === cat), text: c.name, onClick: () => { cat = c.id; store.ui.cat = cat; for (const b of chips.children) b.setAttribute('aria-pressed', String(b.dataset.id === cat)); paint(); } })));
   let painting = 0;
+  const myRow = h('section', { class: 'my-formats-wrap' });
+  paintMine(myRow);
   const ownBar = h('div', { class: 'own-bar' });
   const pickOwn = async () => {
     const files = await pickMedia({ accept: 'video/*,image/*,.mov,.MOV,.heic', multiple: true });
@@ -400,6 +473,7 @@ registerScreen('formats', () => {
     h('header', { class: 'pagebar' }, btn('Back', { icon: 'back', kind: 'ghost', onClick: back }), title),
     h('div', { class: 'page-body wide' },
       h('div', { class: 'fmt-top' }, chips, btn('Rank with AI', { icon: 'magic', onClick: () => rank().catch(showError) })),
+      myRow,
       ownBar,
       grid));
   let onResize = null;

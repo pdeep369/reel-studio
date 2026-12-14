@@ -2,7 +2,7 @@
 import { h, mount } from './dom.js';
 import { icon } from './icons.js';
 import { btn, iconBtn, toast, showError, sheet, askText } from './widgets.js';
-import { store, bus, edit, undo, redo, canUndo, canRedo, back, go, registerScreen, openProject, flushSave, importMedia, exportProjectFile, restoreMedia } from './app.js';
+import { store, bus, edit, undo, redo, canUndo, canRedo, back, go, registerScreen, openProject, flushSave, importMedia, exportProjectFile, restoreMedia, saveMyFormat } from './app.js';
 import { createTimeline } from './timeline.js';
 import { PANELS, context, toolsFor, tfGet, tfSet, activeRegion, setActiveRegion, reverseClip } from './panels.js';
 import './panels2.js';
@@ -400,6 +400,14 @@ function buildEditor() {
       act('Save now', 'save', async () => { if (await flushSave()) toast('Saved', { type: 'ok', ms: 1500 }); }),
       act('Save project file', 'folder', async () => { const how = await exportProjectFile(store.project); toast(how === 'shared' ? 'Project file shared' : 'Project file saved', { type: 'ok', fix: 'Open it on any device with Open project file' }); }),
       store.project.meta?.formatId ? act('Try another format', 'film', () => openTryAnother()) : null,
+      act('Save as my format', 'save', async () => {
+        if (!store.project.clips.length) { toast('Add clips first', { type: 'warn', fix: 'A style is made from a finished reel' }); return; }
+        const n = await askText('Name this format', `${store.project.name} style`, { ok: 'Save', ph: 'Session promo style' });
+        if (!n || !n.trim()) return;
+        await flushSave();
+        await saveMyFormat({ name: n.trim(), project: store.project, cover: store.thumb ? store.thumb() : null });
+        toast('Saved to My formats', { type: 'ok', fix: 'Find it at the top of the formats list' });
+      }),
       act('Rename', 'text', () => nameBtn.click()),
       act('Check for issues', 'warn', () => showIssues()),
       act('Show tips', 'info', () => showTips()),
