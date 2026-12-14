@@ -216,3 +216,22 @@ export async function filmstrip(it, { h = 48, n = 8 } = {}) {
   stripCache.set(key, url);
   return url;
 }
+
+/** Small RGBA frames at the given times (for clip scanning / tracking). */
+export async function grabFrames(it, times, w, h) {
+  const out = [];
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const ctx = cv.getContext('2d', { willReadFrequently: true });
+  if (it.type === 'video' && it.decodeOk) {
+    try {
+      const input = new Input({ source: new BlobSource(it.blob), formats: ALL_FORMATS });
+      try {
+        const sink = new CanvasSink(await input.getPrimaryVideoTrack(), { width: w, height: h, fit: 'fill', poolSize: 2 });
+        for await (const wc of sink.canvasesAtTimestamps(times)) { if (wc) { ctx.drawImage(wc.canvas, 0, 0, w, h); out.push(ctx.getImageData(0, 0, w, h).data); } else out.push(null); }
+        return out;
+      } finally { input.dispose(); }
+    } catch { out.length = 0; }
+  }
+  for (const t of times) { try { const f = await frameAt(it, t, w); ctx.drawImage(f, 0, 0, w, h); out.push(ctx.getImageData(0, 0, w, h).data); } catch { out.push(null); } }
+  return out;
+}
