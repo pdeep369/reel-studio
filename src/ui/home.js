@@ -86,8 +86,8 @@ async function renderProjects(list) {
   let items = [];
   try { items = await storage.listProjects(); } catch { empty(list, 'My projects can\'t be shown because this browser is blocking storage.'); return; }
   const refresh = () => renderProjects(list);
+  list.classList.toggle('covers', items.length > 0);
   if (!items.length) { empty(list, 'Reels you make are saved here as you edit, in this browser.'); return; }
-  list.classList.add('covers');
   mount(list, ...items.map(pr => h('div', { class: 'cover' },
     h('button', { type: 'button', class: 'cover-open', 'aria-label': `Open ${pr.name || 'Untitled reel'}`, onClick: async () => { if (await openProject(pr.id)) go('editor', { id: pr.id }); } },
       pr.thumb ? h('img', { class: 'cover-img', src: pr.thumb, alt: '' }) : h('span', { class: 'cover-img blank', text: (pr.name || 'R').trim().slice(0, 1).toUpperCase() }),
