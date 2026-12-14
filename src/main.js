@@ -2,7 +2,9 @@
 import * as model from './model.js';
 import * as storage from './storage.js';
 import * as projectfile from './projectfile.js';
+import * as media from './media.js';
+import * as platform from './platform.js';
 
-window.__rs = { mods: { model, storage, projectfile } };
+window.__rs = { mods: { model, storage, projectfile, media, platform } };
 const app = document.getElementById('app');
 app.innerHTML = '<main class="home"><h1>Reel Studio</h1></main>';
