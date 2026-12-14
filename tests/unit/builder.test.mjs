@@ -96,3 +96,13 @@ test('bestStart picks the high-scoring part of a scan and avoids used ranges', (
   const s2 = bestStart({ t, score }, 2, 0, 10, [[4.5, 7.5]]);
   assert.ok(s2 + 2 <= 4.6 || s2 >= 7.4, `avoid ${s2}`);
 });
+
+test('brand end card follows the brand kit background style', () => {
+  const base = { name: 'Enjoy Trips', handle: '@enjoytrips', cta: 'Follow', colors: ['#f6a623', '#1e1c24', '#ffffff'], logo: null };
+  const grad = buildFromFormat(fmt('ev_recap'), { items: [vid(1), vid(2)], fields: { title: 'Fest' }, length: 15, brand: base, music: { type: 'original' } });
+  const solid = buildFromFormat(fmt('ev_recap'), { items: [vid(1), vid(2)], fields: { title: 'Fest' }, length: 15, brand: { ...base, endStyle: 'solid' }, music: { type: 'original' } });
+  const endOf = p => p.clips.find(c => c.label === 'End card');
+  assert.equal(endOf(grad).color2, '#f6a623');
+  assert.equal(endOf(solid).color2, null);
+  assert.equal(endOf(solid).color, '#1e1c24');
+});

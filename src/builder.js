@@ -182,7 +182,7 @@ export function buildFromFormat(fmt, { items = [], scans = new Map(), fields = {
   }
   if (useBrand) {
     const endLen = plan.endBeats * pb, c1 = brand.colors?.[0] || '#ff5a36', c2 = brand.colors?.[1] || '#111114';
-    p.clips.push(newClip(null, { kind: 'card', dur: endLen, color: c2, color2: c1, label: 'End card' }));
+    p.clips.push(newClip(null, { kind: 'card', dur: endLen, color: c2, color2: brand.endStyle === 'solid' ? null : c1, label: 'End card' }));
     const s0 = mainEndT, s1 = mainEndT + endLen;
     if (brand.logo) p.overlays.push(newOverlay('image', { media: brand.logo, start: s0, end: s1, x: 0.5, y: 0.36, w: 0.34, anim: { in: 'pop', out: 'none' } }));
     if (brand.name) p.overlays.push(textOverlay({ p: 'title', y: 0.5, size: 92, font: brand.fontHead }, brand.name, s0, s1, brand));

@@ -19,6 +19,12 @@ export function drawMini(project, t, target, brand = null) {
   const ctx = target.getContext('2d');
   ctx.drawImage(R.canvas, 0, 0, target.width, target.height);
 }
+/** Draws project at time t into a rectangle of a 2D context (for strips of frames). */
+export function drawInto(project, t, ctx, x, y, w, h, brand = null) {
+  if (!R) R = createRenderer(document.createElement('canvas'));
+  R.render(project, t, simpleSource(brand), { scale: w / project.w });
+  ctx.drawImage(R.canvas, x, y, w, h);
+}
 /** Plays fn(t) in a loop of `len` seconds while the canvas is on screen. Returns stop(). Reduced motion: one still frame. */
 export function playLoop(target, len, frame, { still = 0.9 } = {}) {
   if (reduced()) { frame(still); return () => {}; }
