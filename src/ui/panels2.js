@@ -310,7 +310,7 @@ PANELS.beats = { title: () => 'Beats', render(cx) {
         if (!it) return;
         const t = toast('Listening for the beat…', { ms: 60000 });
         try {
-          const buf = await decodeRange(it, a.in, a.out);
+          const buf = await decodeRange(it, a.in, Math.min(a.out, a.in + 120));
           const mono = new Float32Array(buf.length); for (let c = 0; c < buf.numberOfChannels; c++) { const d = buf.getChannelData(c); for (let i = 0; i < d.length; i++) mono[i] += d[i] / buf.numberOfChannels; }
           const r = detectBeats(mono, buf.sampleRate);
           let period = r.period || 0.5; while (60 / period < 70) period /= 2; while (60 / period > 180) period *= 2;

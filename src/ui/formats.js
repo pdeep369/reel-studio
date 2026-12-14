@@ -12,7 +12,7 @@ import { detectCategory, suggestFormats, buildFromFormat, planLength } from '../
 import { ideasPrompt, parseIdeas } from '../ai.js';
 import { scanVideo } from '../analyze.js';
 import { makeBeat, BEAT_STYLES } from '../synth.js';
-import { bufferToItem, decodeFile } from '../audio.js';
+import { bufferToItem, decodeFile, decodeRange } from '../audio.js';
 import { detectBeats } from '../dsp.js';
 import { layout, duration, newAudioClip } from '../model.js';
 import { pickFiles } from '../platform.js';
@@ -70,6 +70,7 @@ function openPreview(f, fields, onUse) {
 
 // ---------------- music helpers ----------------
 async function storeMedia(item) {
+  if (!store.ui.storageOk) return;
   try { await storage.putMedia(media.metaOf(item), item.blob); }
   catch (e) { toast(e.code === 'quota' ? 'Storage is full, so the music can\'t be kept' : 'Couldn\'t store the music for auto-save', { type: 'warn', fix: 'Save a project file before closing' }); }
 }
@@ -77,10 +78,14 @@ async function storeMedia(item) {
 async function songBeat(item, start = 0) {
   const key = `${item.id}:${start || 0}`;
   if (beatCache.has(key)) return beatCache.get(key);
-  let buf;
-  try { buf = await decodeFile(item); } catch { buf = null; }
+  let buf, base = 0;
+  const from = Math.min(Math.max(0, start || 0), Math.max(0, (item.duration || 0) - 2));
+  try {
+    if (item.type === 'video') { buf = await decodeRange(item, from, Math.min(item.duration || from + 45, from + 45)); base = from; }
+    else buf = await decodeFile(item);
+  } catch { buf = null; }
   if (!buf) throw Object.assign(new Error(`Couldn't read the sound in "${item.name}"`), { fix: 'Use an MP3, M4A or WAV file, or a video that has sound' });
-  const sr = buf.sampleRate, s0 = Math.min(Math.max(0, start || 0), Math.max(0, buf.duration - 2)), a = Math.floor(s0 * sr), b = Math.min(buf.length, a + sr * 45);
+  const sr = buf.sampleRate, s0 = from, a = Math.max(0, Math.floor((s0 - base) * sr)), b = Math.min(buf.length, a + sr * 45);
   const mono = new Float32Array(b - a);
   for (let c = 0; c < buf.numberOfChannels; c++) { const d = buf.getChannelData(c); for (let i = a; i < b; i++) mono[i - a] += d[i] / buf.numberOfChannels; }
   let r = { bpm: 120, offset: 0 };

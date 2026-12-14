@@ -184,7 +184,7 @@ function buildEditor() {
     },
     reverseSelected() { return reverseClip(ed, context(ed)); },
     async storeGenerated(files) { return importMedia(files); },
-    async storeItem(it) { try { await storage.putMedia(media.metaOf(it), it.blob); } catch { toast('Couldn\'t keep that sound for auto-save', { type: 'warn', fix: 'Save a project file before closing' }); } },
+    async storeItem(it) { if (!store.ui.storageOk) return; try { await storage.putMedia(media.metaOf(it), it.blob); } catch { toast('Couldn\'t keep that sound for auto-save', { type: 'warn', fix: 'Save a project file before closing' }); } },
     previewTransition(i) { const L = M.layout(store.project); const nx = L[i + 1]; if (!nx) return; player.pause(); ed.seek(Math.max(0, nx.start - 0.6)); player.play(); setTimeout(() => { if (player.playing) player.pause(); }, 1600); },
     boxRect(id) { const r = boxCss(id); if (!r) return null; const b = pvWrap.getBoundingClientRect(); return { x: b.left + r.cx, y: b.top + r.cy, w: r.w, h: r.h }; },
   });
@@ -450,7 +450,7 @@ function buildEditor() {
     updateTC(); runIssues();
     if (!o.key && !o.replaced && current && o.tl !== false && !timeline.dragging) panels.refreshSoon();
   });
-  const offSaved = bus.on('saved', ok => { savedEl.textContent = ok ? 'Saved' : 'Saving…'; savedEl.classList.toggle('dirty', !ok); });
+  const offSaved = bus.on('saved', ok => { savedEl.textContent = ok === 'off' ? 'Not saved' : ok ? 'Saved' : 'Saving…'; savedEl.classList.toggle('dirty', ok !== true); savedEl.title = ok === 'off' ? 'This browser is blocking storage. Use Save project file to keep your work.' : ''; });
   const offProject = bus.on('project', () => { player.audioDirty(); timeline.refresh(); renderTools(); sizeStage(); });
   store.thumb = () => { if (!pv.width) return null; const t = document.createElement('canvas'); t.width = 96; t.height = Math.round(96 * pv.height / pv.width); t.getContext('2d').drawImage(pv, 0, 0, t.width, t.height); return t.toDataURL('image/jpeg', 0.6); };
   window.__rs.editor = ed;
@@ -461,6 +461,7 @@ function buildEditor() {
     shown() {
       undoBtn.disabled = !canUndo(); redoBtn.disabled = !canRedo();
       sizeStage(); renderTools(); timeline.refresh(); updateTC(); runIssues(); player.renderNow();
+      if (!store.ui.storageOk) bus.emit('saved', 'off');
       const p = store.project;
       restoreMedia([...new Set(p.clips.flatMap(c => (c.regions || []).map(r => r.plate)).filter(Boolean))]).then(() => player.renderNow());
     },

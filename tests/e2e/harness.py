@@ -24,13 +24,15 @@ def serve():
     _server = socketserver.ThreadingTCPServer(('127.0.0.1', PORT), handler)
     threading.Thread(target=_server.serve_forever, daemon=True).start()
 
-def open_app(p, viewport=(390, 844), path='/', storage_state=None, mobile=False):
+def open_app(p, viewport=(390, 844), path='/', storage_state=None, mobile=False, init_script=None):
     """Returns (browser, page, errors). errors collects console errors + page errors."""
     serve()
     browser = p.chromium.launch(args=['--autoplay-policy=no-user-gesture-required'])
     ctx = browser.new_context(viewport={'width': viewport[0], 'height': viewport[1]},
                               accept_downloads=True, has_touch=mobile, is_mobile=mobile)
     page = ctx.new_page()
+    if init_script:
+        page.add_init_script(init_script)
     errors = []
     def _con(m):
         if m.type == 'error' and 'fonts.g' not in m.text and 'ERR_' not in m.text:

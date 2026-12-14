@@ -1,0 +1,22 @@
+from harness import open_app, Check, sync_playwright
+c = Check('no_storage')
+BLOCK = "IDBFactory.prototype.open = function () { throw new DOMException('The user denied permission to access the database.', 'SecurityError'); };"
+with sync_playwright() as p:
+    b, page, errors = open_app(p, viewport=(1280, 800), init_script=BLOCK)
+    page.wait_for_selector('#screen-home')
+    page.wait_for_selector('.toast', timeout=5000)
+    c.ok('blocking storage' in page.inner_text('.toasts'), 'one warning that auto-save is off')
+    page.get_by_role('button', name='Free edit').click()
+    page.wait_for_selector('#screen-editor', timeout=8000)
+    page.locator('#toolbar').get_by_role('button', name='Text', exact=True).click()
+    page.fill('#t-text', 'Still editable')
+    page.keyboard.press('Escape'); page.keyboard.press('Escape')
+    page.locator('#toolbar').get_by_role('button', name='Text', exact=True).click()
+    page.fill('#t-text', 'Second text')
+    page.wait_for_timeout(2500)
+    c.ok(page.locator('.toast.error').count() == 0, 'no error toast after edits (%d)' % page.locator('.toast.error').count())
+    c.ok(page.inner_text('.saved').strip() == 'Not saved', 'save state says Not saved (%r)' % page.inner_text('.saved'))
+    c.ok(page.evaluate("window.__rs.app.store.project.overlays.length") == 2, 'editing still works')
+    c.ok(not errors, 'no console errors ' + repr(errors[:3]))
+    b.close()
+c.done()

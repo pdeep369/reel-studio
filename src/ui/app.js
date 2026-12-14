@@ -26,7 +26,7 @@ export function edit(mutator, opts = {}) {
   markDirty();
   bus.emit('change', { audio: false, render: true, tl: true, ...opts });
 }
-function markDirty() { store.ui.saved = false; bus.emit('saved', false); autosave(); }
+function markDirty() { store.ui.saved = false; if (!store.ui.storageOk) { bus.emit('saved', 'off'); return; } bus.emit('saved', false); autosave(); }
 export function undo() { const s = hist.undo(JSON.stringify(store.project)); if (s) replaceProject(JSON.parse(s)); return !!s; }
 export function redo() { const s = hist.redo(JSON.stringify(store.project)); if (s) replaceProject(JSON.parse(s)); return !!s; }
 export const canUndo = () => hist.canUndo();
@@ -37,6 +37,7 @@ function replaceProject(p) { store.project = p; p.updated = Date.now(); markDirt
 let saving = null;
 export async function saveNow() {
   const p = store.project; if (!p) return true;
+  if (!store.ui.storageOk) { bus.emit('saved', 'off'); return false; }
   try {
     p.meta = p.meta || {};
     p.meta.dur = duration(p);
@@ -126,7 +127,7 @@ export async function importProjectFile(file) {
 export async function importMedia(files, { onProgress } = {}) {
   const { items, errors, warnings } = await media.importFiles(files, { onProgress });
   let stored = 0;
-  for (const it of items) {
+  for (const it of store.ui.storageOk ? items : []) {
     try { await storage.putMedia(media.metaOf(it), it.blob); stored++; }
     catch (e) {
       toast(e.code === 'quota' ? 'Storage is full, so new files can\'t be kept' : `Couldn't store "${it.name}" for auto-save`, { type: 'warn', fix: e.code === 'quota' ? 'Delete old reels in My projects, then add the files again' : 'The file works now, but save a project file before closing' });

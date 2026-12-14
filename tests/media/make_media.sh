@@ -21,4 +21,6 @@ im.save('logo.png')
 fr = [Image.new('RGB', (64, 64), c) for c in [(255, 0, 0), (0, 255, 0), (0, 0, 255)]]
 fr[0].save('anim.gif', save_all=True, append_images=fr[1:], duration=[200, 300, 400], loop=0)
 PY
+# 70 s low-res video: silent first half, 440 Hz tone second half (long-source sound tests)
+$F -f lavfi -i "color=c=gray:s=160x288:d=70:r=10" -f lavfi -i "aevalsrc='if(gt(t\,35)\,0.6*sin(2*PI*440*t)\,0)':s=48000:d=70" -c:v libx264 -pix_fmt yuv420p -c:a aac -b:a 96k -shortest long_tone.mp4
 ls -la

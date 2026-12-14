@@ -30,9 +30,12 @@ export function makeBuffer(channels, sampleRate) {
 }
 const chans = b => Array.from({ length: Math.min(2, b.numberOfChannels) }, (_, i) => b.getChannelData(i));
 
+/** The last few ranges decoded (for troubleshooting memory use). */
+export const recentDecodes = [];
 /** Decodes only [start,end) seconds of a video/audio file's sound. */
 export async function decodeRange(item, start, end) {
   start = Math.max(0, start); end = Math.max(start + 0.01, end);
+  recentDecodes.push({ id: item.id, start, end }); if (recentDecodes.length > 50) recentDecodes.shift();
   const key = `${item.id}:${start.toFixed(3)}:${end.toFixed(3)}`;
   const h = hit(key); if (h) return h;
   let out = null;
@@ -88,7 +91,20 @@ export async function decodeFile(item) {
   }
 }
 export async function peaks(item, n = 200) {
-  const buf = item.type === 'audio' ? await decodeFile(item) : await decodeRange(item, 0, item.duration || 0);
+  if (item.type === 'video') {
+    // Videos can run for an hour: read their sound 30 s at a time so memory stays small.
+    const out = new Float32Array(n), dur = item.duration || 0, CH = 30;
+    for (let s0 = 0; s0 < dur - 1e-6; s0 += CH) {
+      const s1 = Math.min(dur, s0 + CH), buf = await decodeRange(item, s0, s1); if (!buf) continue;
+      const d = buf.getChannelData(0), sr = buf.sampleRate;
+      for (let k = Math.floor(s0 / dur * n); k < Math.min(n, Math.ceil(s1 / dur * n)); k++) {
+        const a = Math.max(0, Math.floor((k / n * dur - s0) * sr)), b = Math.min(d.length, Math.floor(((k + 1) / n * dur - s0) * sr));
+        let m = out[k]; for (let i = a; i < b; i += 4) { const v = Math.abs(d[i]); if (v > m) m = v; } out[k] = m;
+      }
+    }
+    return out;
+  }
+  const buf = await decodeFile(item);
   const out = new Float32Array(n); if (!buf) return out;
   const d = buf.getChannelData(0), step = d.length / n;
   for (let k = 0; k < n; k++) { let m = 0; const a = Math.floor(k * step), b = Math.min(d.length, Math.floor((k + 1) * step)); for (let i = a; i < b; i += 4) { const v = Math.abs(d[i]); if (v > m) m = v; } out[k] = m; }
