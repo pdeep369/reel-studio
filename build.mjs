@@ -24,7 +24,7 @@ const html = `<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Reel Studio</title>
 <meta name="claude:search" content="Reel Studio is a reel and short-video editor that runs in the browser. You type what your reel is about, pick one of six ready formats or start blank, add your phone videos, photos and music, and it builds an Instagram Reel or YouTube Short you can fine-tune on a dark CapCut-style timeline with text, stickers, colour, transitions and audio. It also converts iPhone MOV files to MP4.">
-<meta name="theme-color" content="#121214">
+<meta name="theme-color" content="#18171c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <style>${css}</style>
