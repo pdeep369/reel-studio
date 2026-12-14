@@ -13,7 +13,8 @@ import * as dsp from './dsp.js';
 import * as player from './player.js';
 import * as frames from './frames.js';
 import * as exporter from './exporter.js';
+import * as converter from './converter.js';
 
-window.__rs = { mods: { model, storage, projectfile, media, platform, render, looks, removal, audio, synth, dsp, player, frames, exporter } };
+window.__rs = { mods: { model, storage, projectfile, media, platform, render, looks, removal, audio, synth, dsp, player, frames, exporter, converter } };
 const app = document.getElementById('app');
 app.innerHTML = '<main class="home"><h1>Reel Studio</h1></main>';

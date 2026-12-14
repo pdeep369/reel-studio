@@ -11,6 +11,7 @@ $F -f lavfi -i "gradients=size=1600x1200:seed=7" -frames:v 1 -q:v 3 photo.jpg
 $F -f lavfi -i "aevalsrc='0.25*sin(2*PI*220*t)+0.8*exp(-80*mod(t,0.5))*sin(2*PI*1000*t)':d=20:s=44100" -c:a libmp3lame -b:a 160k song.mp3
 $F -f lavfi -i "aevalsrc='0.5*sin(2*PI*(180+60*sin(2*PI*3*t))*t)*(0.6+0.4*sin(2*PI*4*t))':d=3:s=48000" -c:a pcm_s16le voice.wav
 $F -f lavfi -i "testsrc2=size=720x1280:rate=30:duration=2" -f lavfi -i "sine=frequency=500:duration=2:sample_rate=48000" -c:v libx265 -tag:v hvc1 -pix_fmt yuv420p -c:a aac -shortest -f mov clip_hevc.mov
+$F -f lavfi -i "color=c=black:s=540x960:r=30:d=4,geq=lum='255*T/4':cb=128:cr=128" -f lavfi -i "sine=frequency=700:duration=4:sample_rate=48000" -c:v libx264 -pix_fmt yuv420p -g 15 -c:a aac -shortest clip_ramp.mp4
 printf "this is not a video" > broken.mp4
 python3 - <<'PY'
 from PIL import Image, ImageDraw
