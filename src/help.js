@@ -22,7 +22,7 @@ export const HELP = [
       'Tap Make my reel. Reel Studio looks through your clips for bright, sharp, moving moments, cuts them to the beat and adds the text, transitions and effects.',
       'Check the reel in the editor and change anything you like. Then tap Export.',
     ] },
-    { tip: 'Not sure about the format? In the editor, open Format and tap Try another format. It rebuilds the reel with the same clips and text.' },
+    { tip: 'Not sure about the format? In the editor, tap ⋯ (or the Format tool), then Try another format. It rebuilds the reel with the same clips and text; Undo brings the old one back.' },
     'You can add fewer clips than a format asks for. Reel Studio reuses different moments from them so the reel still has its full length. Photos get a slow zoom so they don\'t look static.',
   ] },
   { id: 'free', title: 'Free edit (start from a blank reel)', body: [
@@ -37,7 +37,7 @@ export const HELP = [
       'Pinch the timeline, or use the zoom slider, to see more detail.',
       'Items snap to the playhead, to beats and to the edges of other items.',
       'The toolbar under the timeline changes with what you select: a clip, text, a sticker or audio. Tap an empty part of the timeline to see the tools for the whole reel.',
-      'Undo and Redo are in the top bar. The "Saved" mark shows that your last change is stored.',
+      'Undo and Redo sit next to the timeline zoom buttons. The top bar shows "Saved" when your last change is stored.',
     ] },
     { tip: 'Turn on the safe-zone guide (the frame icon on the preview) to see where Instagram and YouTube buttons and captions cover the video.' },
   ] },
@@ -58,7 +58,7 @@ export const HELP = [
     ] },
   ] },
   { id: 'transitions', title: 'Transitions', body: [
-    'Tap the small square between two clips on the timeline, or select a clip and tap Transition. The transition plays at the start of that clip.',
+    'Tap the small square between two clips on the timeline, or select a clip and tap Transition, to set the change into the next clip.',
     { list: ['None, Crossfade, Dip to black, Dip to white, Flash', 'Zoom in, Zoom out, Slide (left, right, up, down), Push, Push up', 'Whip pan with motion blur, Spin, Blur, Glitch, Circle reveal, Wipe, Shutter'] },
     'Set each transition\'s length from 0.1 to 2 seconds and its easing (how it speeds up and slows down). Apply to all copies it to every cut.',
   ] },
@@ -91,7 +91,7 @@ export const HELP = [
   { id: 'captions', title: 'Captions (subtitles)', body: [
     { steps: ['Tap Captions, then type or paste your lines, one line per caption.', 'Time them: tap Tap to time, play the reel and tap the big button as each line starts. Or tap Spread evenly.', 'Choose a style: Clean, Bold outline, Box, Word highlight (each word lights up as it is spoken), Pop words or Classic yellow.', 'Edit any line\'s words and times in the list. Batch edit changes the font, size and colours of all lines.'] },
     'With an OpenAI or Gemini key in Settings, Auto captions writes the captions from the speech in your clips, and Translate turns them into Hindi, Gujarati or English.',
-    'On a laptop in Chrome inside Claude, the microphone button lets you dictate caption lines.',
+    'In Chrome inside Claude, the Dictate button turns your speech into caption lines.',
   ] },
   { id: 'stickers', title: 'Stickers, emoji, GIFs, frames and layouts', body: [
     { list: [
@@ -103,7 +103,7 @@ export const HELP = [
     ] },
   ] },
   { id: 'removal', title: 'Remove an object from a video', body: [
-    'Select a clip, tap Remove, then draw a box around the thing to remove. Pick how to remove it:',
+    'Select a clip, tap Remove, then Add a region, and drag the box over the thing to hide. Pick how to remove it:',
     { table: [['Blur', 'Faces and number plates.'], ['Pixelate', 'Faces and number plates, the "censored" look.'], ['Patch from another spot', 'Small things on a textured background, like a wrapper on grass. Drag the second box to a clean area that looks the same.'], ['Smart fill', 'Small things on a plain background, like a mark on a wall or a wire in the sky.'], ['Clean plate from another moment', 'People walking behind you on a steady shot. Pick a moment when the area is empty, and that view is used.']], head: ['Method', 'Best for'] },
     'Tap Follow object to make the box follow a moving thing. Check the result by playing it; move the box at any moment to correct it (that adds a keyframe).',
     { tip: 'A browser can\'t erase big objects or people in the middle of the shot the way paid AI tools do. Instead: use Clean plate on a steady shot, crop or zoom them out (Transform), cover them with a sticker, or cut that moment.' },
@@ -113,7 +113,7 @@ export const HELP = [
       'Add audio: tap Audio, then Add music from this device and pick songs, sound cuts or voice notes you\'ve downloaded (MP3, M4A, WAV and more). Add as many as you want; each sits on its own row.',
       'Sound from a video: Extract sound takes the audio of any video file.',
       'Merge and cut: split, trim, move and loop audio like clips. Overlap two songs and use Fade in and Fade out for a smooth crossfade.',
-      'Volume at a moment: select the audio, move the playhead and tap ◆ in the Volume panel. Set a different volume at another moment and it glides between them. Use this to lower the music while someone speaks.',
+      'Volume at a moment: select the song, tap Volume, move the playhead and tap Add volume keyframe, then set its level. Add another keyframe later and the sound glides between them. Use this to lower the music while someone speaks.',
       'Ducking: when on, music dips automatically under the clips\' own sound.',
       'Beats: Detect beats marks the beats on the song, and Cut to beat moves your cuts onto them.',
       'Built-in beats: six original styles (Pop, Cinematic, Lo-fi, Dhol, Piano, Sports) with no copyright problems, plus sound effects: whoosh, swoosh, pop, riser, impact, click, shutter and ding.',
