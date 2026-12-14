@@ -23,6 +23,7 @@ import './ui/home.js';
 import './ui/formats.js';
 import './ui/editor.js';
 import './ui/tools.js';
+import './ui/export.js';
 
 window.__rs = { mods: { model, storage, projectfile, media, platform, render, looks, removal, audio, synth, dsp, player, frames, exporter, converter, builder, analyze, ai, issues }, app };
 app.boot().catch(app.fatal);

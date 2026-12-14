@@ -230,6 +230,7 @@ export async function boot() {
     } catch { /* fonts are optional */ }
     storage.persist();
   }
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); store.ui.installPrompt = e; bus.emit('installable', true); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && !store.ui.saved) flushSave(); });
   window.addEventListener('pagehide', () => { if (!store.ui.saved) flushSave(); });
   const r = parseHash();

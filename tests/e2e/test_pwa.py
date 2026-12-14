@@ -1,0 +1,23 @@
+from harness import serve, Check, sync_playwright, PORT
+c = Check('pwa')
+serve()
+with sync_playwright() as p:
+    b = p.chromium.launch(); ctx = b.new_context(); page = ctx.new_page()
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.route('**/fonts.googleapis.com/**', lambda r: r.abort()); page.route('**/fonts.gstatic.com/**', lambda r: r.abort())
+    page.goto(f'http://127.0.0.1:{PORT}/')
+    page.wait_for_selector('#screen-home')
+    ok = page.evaluate("() => navigator.serviceWorker.ready.then(() => true)")
+    c.ok(ok, 'service worker registers on a hosted address')
+    page.wait_for_timeout(800)
+    cached = page.evaluate("() => caches.open('reel-studio-v2').then(c => c.keys()).then(k => k.map(r => new URL(r.url).pathname))")
+    c.ok('/index.html' in cached and '/manifest.webmanifest' in cached, 'app files cached for offline use ' + repr(cached))
+    man = page.evaluate("() => fetch('manifest.webmanifest').then(r => r.json())")
+    c.ok(man['display'] == 'standalone' and any(i.get('purpose') == 'maskable' for i in man['icons']), 'installable manifest')
+    ctx.set_offline(True)
+    page.reload(); page.wait_for_selector('#screen-home', timeout=10000)
+    c.ok(True, 'opens offline from the cache')
+    c.ok(not errors, 'no page errors ' + repr(errors[:2]))
+    b.close()
+c.done()

@@ -208,7 +208,8 @@ registerScreen('settings', async () => {
           if (store.project) store.project = null;
           toast('All reels deleted', { type: 'ok' }); paintUsage();
         } }))),
-    section('Install on your phone', h('p', { class: 'mute', text: install })),
+    section('Install on your phone or computer', h('p', { class: 'mute', text: install }),
+      store.ui.installPrompt ? btn('Install Reel Studio', { icon: 'install', kind: 'primary', onClick: async () => { const ev = store.ui.installPrompt; store.ui.installPrompt = null; try { ev.prompt(); const r = await ev.userChoice; toast(r && r.outcome === 'accepted' ? 'Reel Studio installed' : 'Install cancelled', { type: r && r.outcome === 'accepted' ? 'ok' : 'info' }); } catch { toast('Install isn\'t available here', { type: 'warn', fix: install }); } } }) : null),
     section('About', h('p', { class: 'mute', text: 'Reel Studio 1.0, December 2026. Runs entirely in your browser: your videos stay on this device unless you use an AI key.' })));
   return { el, leave: () => { offCaps(); } };
 });

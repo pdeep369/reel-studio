@@ -12,8 +12,10 @@ export function iconBtn(ic, title, onClick, { id, cls = '', active } = {}) {
 export function tool(ic, label, onClick, { active, id, disabled } = {}) {
   return h('button', { type: 'button', class: 'tool' + (active ? ' on' : ''), onClick, id, disabled }, icon(ic, 22), h('span', { text: label }));
 }
+/** A labelled control. Single inputs get a <label>; groups of buttons get a named group (a <label> would rename every button in it). */
 export function field(label, control, hint) {
-  return h('label', { class: 'field' }, h('span', { class: 'field-label', text: label }), control, hint ? h('span', { class: 'hint', text: hint }) : null);
+  const single = control instanceof HTMLElement && /^(INPUT|SELECT|TEXTAREA)$/.test(control.tagName);
+  return h(single ? 'label' : 'div', { class: 'field', role: single ? null : 'group', 'aria-label': single ? null : label }, h('span', { class: 'field-label', text: label }), control, hint ? h('span', { class: 'hint', text: hint }) : null);
 }
 export function input(value, { id, ph, type = 'text', onInput, onChange, maxlength } = {}) {
   return h('input', { id, type, value: value ?? '', placeholder: ph || null, maxlength, onInput: onInput && (e => onInput(e.target.value)), onChange: onChange && (e => onChange(e.target.value)), autocomplete: 'off' });

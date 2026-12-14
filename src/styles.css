@@ -452,3 +452,13 @@ kbd{font:600 13px var(--ui);background:var(--s3);border:1px solid var(--line2);b
   .tl-wrap{height:210px}
   .toolbar{justify-content:center}
 }
+
+/* export */
+.export-title{font:800 20px/1.2 var(--head)}
+.progress.big{height:12px}
+.export-result{display:grid;gap:18px}
+.result-video{display:flex;justify-content:center;background:#000;border-radius:14px;overflow:hidden}
+.result-video video{display:block;max-width:100%;max-height:52vh;background:#000}
+.result-side{display:flex;flex-direction:column;gap:10px;align-items:stretch}
+.result-side .numfield{margin:0}
+@media (min-width:760px){.export-result{grid-template-columns:minmax(220px,300px) 1fr;align-items:start}.result-video video{max-height:70vh}}
