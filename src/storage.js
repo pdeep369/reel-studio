@@ -1,5 +1,6 @@
 // IndexedDB persistence: projects (JSON), media blobs, key/value settings. Everything stays on this device.
 import { referencedMedia } from './projectfile.js';
+import { templateMedia } from './myformats.js';
 
 const DB = 'reel-studio', VER = 1;
 let _db = null;
@@ -57,6 +58,7 @@ export async function gcMedia() {
   const keep = new Set(fonts.map(f => f.media));
   for (const p of projects) for (const id of referencedMedia(p, brand)) keep.add(id);
   if (brand?.logo) keep.add(brand.logo);
+  for (const f of (await getKV('myFormats')) || []) for (const id of templateMedia(f.tpl)) keep.add(id);
   const keys = (await tx('media', 'readonly', s => s.getAllKeys())) || [];
   for (const k of keys) if (!keep.has(k)) await deleteMedia(k);
 }
