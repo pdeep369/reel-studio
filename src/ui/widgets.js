@@ -44,9 +44,9 @@ export function numField(label, value, { step = 0.1, big = 1, min = -Infinity, m
   inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); inp.dispatchEvent(new Event('change')); inp.blur(); } if (e.key === 'ArrowUp') { e.preventDefault(); set(cur + step); } if (e.key === 'ArrowDown') { e.preventDefault(); set(cur - step); } });
   inp.addEventListener('focus', () => inp.select());
   const list = nudges || (big !== step ? [[-big, '−' + big], [-step, '−' + step], [step, '+' + step], [big, '+' + big]] : [[-step, '−'], [step, '+']]);
-  const nb = ([d, txt]) => h('button', { type: 'button', class: 'nudge', text: txt, 'aria-label': `${label} ${d > 0 ? 'plus' : 'minus'} ${txt.replace(/[−+]/, '')}`, onClick: () => set(cur + d) });
+  const nb = ([d, txt], j) => h('button', { type: 'button', class: list.length >= 4 && (j === 0 || j === list.length - 1) ? 'nudge far' : 'nudge', text: txt, 'aria-label': `${label} ${d > 0 ? 'plus' : 'minus'} ${txt.replace(/[−+]/, '')}`, onClick: () => set(cur + d) });
   const half = Math.ceil(list.length / 2);
-  const el = h('div', { class: 'numfield' }, h('span', { class: 'field-label', text: label }), h('div', { class: 'numrow' }, list.slice(0, half).map(nb), inp, list.slice(half).map(nb)), hint ? h('span', { class: 'hint', text: hint }) : null);
+  const el = h('div', { class: 'numfield' }, h('span', { class: 'field-label', text: label }), h('div', { class: 'numrow' }, list.slice(0, half).map((x, j) => nb(x, j)), inp, list.slice(half).map((x, j) => nb(x, j + half))), hint ? h('span', { class: 'hint', text: hint }) : null);
   el.setValue = v => { cur = v; if (document.activeElement !== inp) inp.value = show(v); };
   return el;
 }
@@ -137,7 +137,7 @@ export function toast(msg, { type = 'info', fix = '', action = null, ms } = {}) 
     action ? h('button', { type: 'button', class: 'toast-act', text: action.label, onClick: () => { action.fn(); t.remove(); } }) : null,
     h('button', { type: 'button', class: 'toast-x', 'aria-label': 'Dismiss', onClick: () => t.remove() }, icon('close', 16)));
   toastWrap.appendChild(t);
-  while (toastWrap.children.length > 4) toastWrap.firstChild.remove();
+  while (toastWrap.children.length > 2) toastWrap.firstChild.remove();
   setTimeout(() => t.remove(), ms ?? (type === 'error' ? 12000 : type === 'warn' ? 8000 : 3500));
   return t;
 }

@@ -41,6 +41,8 @@ with sync_playwright() as p:
     page.fill('#field-title', 'Annual Sports Day 2026')
     page.fill('#field-school', 'Green Valley School')
     page.get_by_role('radio', name='Built-in beat').click()
+    auto_label = page.locator('#setup-sheet [role=radio]', has_text='Auto').inner_text()
+    auto_secs = int(''.join(ch for ch in auto_label if ch.isdigit()))
     page.screenshot(path='/tmp/shot_setup_phone.png')
     page.get_by_role('button', name='Make my reel').click()
     page.wait_for_selector('#screen-editor', timeout=90000)
@@ -49,7 +51,7 @@ with sync_playwright() as p:
     c.ok(st['audio'] == 1 and st['kinds'] == ['beat'], 'one built-in beat music clip ' + repr(st['kinds']))
     c.ok(any('Annual Sports Day 2026' in t for t in st['texts']), 'title overlay has the typed text')
     c.ok(len(st['media']) == 3, 'all three clips used (%d)' % len(st['media']))
-    c.ok(17 < st['dur'] < 23, 'about 20 s long (%.1f)' % st['dur'])
+    c.ok(abs(st['dur'] - auto_secs) <= 1.5 and st['dur'] < 20, 'Auto fits the 3 clips: %.1f s, setup sheet said %s' % (st['dur'], auto_label))
     c.ok(st['caption'] == 'Who won? Watch till the end 🏆', 'AI caption kept')
     before = st
     page.get_by_role('button', name='More', exact=True).click()

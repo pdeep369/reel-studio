@@ -71,7 +71,7 @@ export function openExport(ed) {
     ctrl = new AbortController();
     const engine = opts.engine === 'auto' ? await pickEngine({ width: w, height: hh, fps: opts.fps }) : opts.engine;
     mount(body, h('div', { class: 'dialog', id: 'export-progress' },
-      h('p', { class: 'export-title', text: `Making your ${pr.name.toLowerCase()} (${w} × ${hh})` }),
+      h('p', { class: 'export-title', text: `Making your ${pr.name} (${w} × ${hh})` }),
       h('div', { class: 'progress big' }, bar), h('div', { class: 'row between' }, stage, pct),
       engine === 'recorder' ? h('p', { class: 'tip' }, icon('info', 18), h('span', { text: 'This browser records the reel while it plays. Keep this tab open and in front until it finishes.' })) : h('p', { class: 'hint', text: 'You can keep editing other reels later; leave this open until it finishes.' }),
       h('div', { class: 'row end' }, btn('Cancel', { kind: 'ghost', onClick: () => ctrl && ctrl.abort() }))));

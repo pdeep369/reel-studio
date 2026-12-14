@@ -5,7 +5,7 @@ import { duration } from './model.js';
 import { mixdown, audioCtx, unlockAudio } from './audio.js';
 import { debounce, clamp } from './util.js';
 
-export function createPlayer({ canvas, getProject, getBrand = () => null, scale = 0.5, onTime, onState, onMix, onError }) {
+export function createPlayer({ canvas, getProject, getBrand = () => null, getRest = null, scale = 0.5, onTime, onState, onMix, onError }) {
   const back = document.createElement('canvas');
   const renderer = createRenderer(back);
   const out = canvas.getContext('2d');
@@ -33,7 +33,7 @@ export function createPlayer({ canvas, getProject, getBrand = () => null, scale 
     const p = getProject();
     source.playing = playing; source.brand = getBrand();
     source.sync(p, t, playing);
-    const res = renderer.render(p, t, source, { scale: sc });
+    const res = renderer.render(p, t, source, { scale: sc, rest: !playing && getRest ? getRest() : null });
     lastRes = res; boxes = res.boxes;
     const ms = performance.now();
     if (!res.missing || ms - lastGood > 450) {

@@ -463,3 +463,9 @@ kbd{font:600 13px var(--ui);background:var(--s3);border:1px solid var(--line2);b
 .result-side{display:flex;flex-direction:column;gap:10px;align-items:stretch}
 .result-side .numfield{margin:0}
 @media (min-width:760px){.export-result{grid-template-columns:minmax(220px,300px) 1fr;align-items:start}.result-video video{max-height:70vh}}
+
+/* Dec fixes: in the editor, messages appear under the top bar so the tools stay reachable */
+body:has(#screen-editor) .toasts{bottom:auto;top:calc(62px + env(safe-area-inset-top))}
+.grid2>.numfield{container-type:inline-size;min-width:0}
+@container (max-width: 250px){.numrow .nudge.far{display:none}}
+.numrow input{min-width:0}

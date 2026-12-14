@@ -184,9 +184,11 @@ export function createRenderer(canvas) {
       drawTransition(ctx, act[1].tr.type, act[1].p, layerA, layerB, W, H, act[1].tr.ease, { blur: blurHelper(W, H) });
     } else if (act.length === 1) { drawLayer(layerA, act[0], t, project, src, W, H, res); ctx.drawImage(layerA, 0, 0); }
     const ovs = project.overlays.filter(o => t >= o.start && t < o.end).sort((a, b) => (a.z || 0) - (b.z || 0));
-    for (const o of ovs) {
-      const lt = t - o.start; let box = null;
-      if (opts.skip && opts.skip.has(o.id)) continue;
+    for (const o0 of ovs) {
+      const lt = t - o0.start; let box = null;
+      if (opts.skip && opts.skip.has(o0.id)) continue;
+      // while paused, what you are editing is shown fully, not half-way through its entrance
+      const o = opts.rest && opts.rest.has(o0.id) ? { ...o0, anim: { ...(o0.anim || {}), in: 'none', out: 'none' } } : o0;
       if (o.type === 'text') box = drawText(ctx, o, lt, W, H, u);
       else if (o.type === 'emoji') box = drawEmoji(ctx, o, lt, W, H, u);
       else if (o.type === 'sticker') box = drawSticker(ctx, o, lt, W, H, u, src.brand);
@@ -198,7 +200,8 @@ export function createRenderer(canvas) {
     const cb = drawCaptions(ctx, project.captions, t, W, H, u);
     if (cb) res.boxes.push(cb);
     const b = src.brand;
-    if (b && project.meta?.useBrand !== false && b.watermark?.on && b.logo) {
+    const onEndCard = act.some(a => a.clip && (a.clip.endCard || (a.clip.kind === 'card' && a.clip.label === 'End card')));
+    if (b && project.meta?.useBrand !== false && b.watermark?.on && b.logo && !onEndCard) {
       const img = src.image(b.logo);
       if (img) {
         const [iw, ih] = dims(img), w = (b.watermark.size || 0.16) * Math.min(W, H) * (W < H ? 1.2 : 0.8), h = w * ih / Math.max(1, iw);

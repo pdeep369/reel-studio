@@ -8,7 +8,7 @@ import { runAI } from './aiui.js';
 import * as storage from '../storage.js';
 import * as media from '../media.js';
 import { CATEGORIES } from '../formats.js';
-import { detectCategory, suggestFormats, buildFromFormat, planLength } from '../builder.js';
+import { detectCategory, suggestFormats, buildFromFormat, planFor } from '../builder.js';
 import { ideasPrompt, parseIdeas } from '../ai.js';
 import { scanVideo } from '../analyze.js';
 import { makeBeat, BEAT_STYLES } from '../synth.js';
@@ -132,7 +132,7 @@ async function makeReel(f, cfg, ui) {
   if (m.type === 'beat') {
     const style = m.style || f.music.style;
     const bpm = style === f.music.style ? f.music.bpm : (BEAT_STYLES.find(s => s.id === style)?.bpm || f.music.bpm);
-    const plan = planLength(f, { length: cfg.length, bpm, brand: !!brand });
+    const plan = planFor(f, { length: cfg.length, bpm, brand: !!brand, items: cfg.items });
     ui.step(`Making a ${styleName(style).toLowerCase()} beat`, 0.65);
     const buf = await makeBeat(style, bpm, plan.total + 0.6);
     ui.check();
@@ -171,8 +171,12 @@ function openSetup(f, ctx) {
   };
   const thumbs = h('div', { class: 'pick-grid' });
   const count = h('p', { class: 'mute small' });
+  const lenSeg = segmented([{ id: 'auto', name: `Auto (${f.len} s)` }, { id: '15', name: '15 s' }, { id: '30', name: '30 s' }, { id: '60', name: '60 s' }], st.length, v => { st.length = v; }, { label: 'Length' });
   const paintClips = () => {
-    count.textContent = st.items.length ? `${st.items.length} added. This format works best with ${f.clips[0]}–${f.clips[1]}; with fewer, different moments are reused.` : `Add ${f.clips[0]}–${f.clips[1]} videos or photos. They're used in the order you add them.`;
+    const fit = st.items.length ? Math.round(planFor(f, { length: 'auto', items: st.items }).main) : f.len;
+    lenSeg.firstChild.textContent = `Auto (${fit} s)`;
+    count.textContent = !st.items.length ? `Add ${f.clips[0]}–${f.clips[1]} videos or photos. They're used in the order you add them.`
+      : `${st.items.length} added. This format works best with ${f.clips[0]}–${f.clips[1]}.` + (fit < f.len ? ` Auto makes it about ${fit} s so nothing repeats; pick a length to fill more.` : '');
     mount(thumbs, ...st.items.map((it, i) => {
       const box = h('div', { class: 'pick-thumb', title: it.name }, h('span', { class: 'pick-n', text: String(i + 1) }), it.type === 'video' ? h('span', { class: 'pick-dur', text: fmtTime(it.duration || 0, 0) }) : null,
         h('button', { type: 'button', class: 'pick-x', 'aria-label': `Remove ${it.name}`, onClick: () => { st.items.splice(i, 1); paintClips(); } }, icon('close', 14)));
@@ -245,7 +249,7 @@ function openSetup(f, ctx) {
     h('section', {}, h('h3', { text: 'Clips' }), count, thumbs, btn('Add clips', { icon: 'plus', onClick: () => addClips().catch(showError) })),
     f.fields.length ? h('section', {}, h('h3', { text: 'Text on the reel' }), fieldsBox) : null,
     h('section', {}, h('h3', { text: 'Music' }), musicSeg, musicDetail),
-    h('section', {}, h('h3', { text: 'Length' }), segmented([{ id: 'auto', name: `Auto (${f.len} s)` }, { id: '15', name: '15 s' }, { id: '30', name: '30 s' }, { id: '60', name: '60 s' }], st.length, v => { st.length = v; }, { label: 'Length' })),
+    h('section', {}, h('h3', { text: 'Length' }), lenSeg),
     h('section', {}, h('h3', { text: 'Brand kit' }), brandRow),
     h('div', { class: 'sticky-actions' }, btn('Make my reel', { kind: 'primary big', icon: 'wand', onClick: () => make().catch(showError) }))), { id: 'setup-sheet', wide: true });
 }

@@ -77,6 +77,46 @@ export function planLength(fmt, { length = 'auto', bpm, brand = false } = {}) {
   return { bpm, pb, inst, mainBeats, endBeats, main: mainBeats * pb, total: (mainBeats + endBeats) * pb };
 }
 
+/** Transition into the next instance, clamped so cuts stay on the beat (null = straight cut). */
+function transitionsFor(plan, useBrand) {
+  const { inst, pb } = plan;
+  return inst.map((x, i) => {
+    if (i === inst.length - 1 && !useBrand) return null;
+    const t = cyc(x.seg.tr, x.rep);
+    if (!t || t.type === 'none') return null;
+    const nextBeats = i < inst.length - 1 ? inst[i + 1].beats : plan.endBeats;
+    return { type: t.type, dur: Math.min(t.dur ?? 0.3, 0.45 * Math.min(x.beats * pb, nextBeats * pb)), ease: 'inOut' };
+  });
+}
+const takesMedia = x => (x.seg.card ? 0 : x.seg.split ? 2 : 1);
+/** Typical on-screen length of one cut, transitions included. */
+function cutSpan(plan, useBrand) {
+  const trs = transitionsFor(plan, useBrand);
+  let sum = 0, n = 0;
+  plan.inst.forEach((x, i) => { if (takesMedia(x)) { sum += x.beats * plan.pb + (trs[i]?.dur || 0); n++; } });
+  return n ? sum / n : plan.pb;
+}
+/** How many different moments one item can give: a photo once, a video once per cut-length piece. */
+function capacityOf(it, span) {
+  return it.type === 'video' ? Math.max(1, Math.floor((it.duration || 0) / Math.max(0.3, span))) : 1;
+}
+/** planLength, except that on Auto the reel gets shorter (not below 40% of the format length) when
+ * the clips can't fill it without showing the same photo or moment twice. */
+export function planFor(fmt, { length = 'auto', bpm, brand = false, items = null } = {}) {
+  if (typeof fmt === 'string') fmt = formatById(fmt);
+  let plan = planLength(fmt, { length, bpm, brand });
+  const media = (items || []).filter(it => it && ['video', 'image', 'gif'].includes(it.type));
+  if (length !== 'auto' || !media.length) return plan;
+  const fits = pl => pl.inst.reduce((a, x) => a + takesMedia(x), 0) <= media.reduce((a, it) => a + capacityOf(it, cutSpan(pl, brand)), 0);
+  let need = plan.inst.reduce((a, x) => a + takesMedia(x), 0);
+  for (let L = fmt.len - plan.pb; !fits(plan) && L >= Math.max(plan.pb, fmt.len * 0.4) - 1e-9; L -= plan.pb) {
+    const next = planLength(fmt, { length: L, bpm, brand });
+    const n = next.inst.reduce((a, x) => a + takesMedia(x), 0);
+    if (n < need) { plan = next; need = n; }
+  }
+  return plan;
+}
+
 function textOverlay(spec, text, start, end, brand) {
   const preset = TEXT_PRESETS.find(p => p.id === spec.p) || TEXT_PRESETS[0];
   const props = { ...preset.props };
@@ -101,7 +141,8 @@ function textOverlay(spec, text, start, end, brand) {
 export function buildFromFormat(fmt, { items = [], scans = new Map(), fields = {}, length = 'auto', music = { type: 'original' }, brand = null, subject = '', category = '', aspect = '9:16' } = {}) {
   if (typeof fmt === 'string') fmt = formatById(fmt);
   const useBrand = !!brand;
-  const plan = planLength(fmt, { length, bpm: music.bpm, brand: useBrand });
+  const media = items.filter(it => it && ['video', 'image', 'gif'].includes(it.type));
+  const plan = planFor(fmt, { length, bpm: music.bpm, brand: useBrand, items: media });
   const { pb, inst } = plan;
   const p = newProject({ name: fillText('{title}', fields) || fillText('{names}', fields) || fillText('{place}', fields) || subject || fmt.name, aspect });
   const meta = defaultMeta(fmt, subject, fields);
@@ -109,23 +150,37 @@ export function buildFromFormat(fmt, { items = [], scans = new Map(), fields = {
   p.look = { grade: {}, filter: fmt.look?.filter || null, amt: fmt.look?.amt ?? 1 };
   const hasMusic = music.type !== 'original' && !!music.item;
   const clipVol = fmt.keepSound || !hasMusic ? 1 : 0;
-  // transitions per instance (to the next one), clamped so cuts stay on the beat
-  const trs = inst.map((x, i) => {
-    if (i === inst.length - 1 && !useBrand) return null;
-    const t = cyc(x.seg.tr, x.rep);
-    if (!t || t.type === 'none') return null;
-    const nextBeats = i < inst.length - 1 ? inst[i + 1].beats : plan.endBeats;
-    return { type: t.type, dur: Math.min(t.dur ?? 0.3, 0.45 * Math.min(x.beats * pb, nextBeats * pb)), ease: 'inOut' };
-  });
-  const media = items.filter(it => it && ['video', 'image', 'gif'].includes(it.type));
-  let mi = 0; const used = new Map();
-  const take = () => (media.length ? media[mi++ % media.length] : null);
+  const trs = transitionsFor(plan, useBrand);
+  // Items in your order first; after that only items that still have an unused moment; only when
+  // everything is used up (a length you chose that is longer than your clips) do things repeat.
+  const MIN_REUSE_SPEED = 0.6;
+  let mi = 0; const used = new Map(), uses = new Map();
+  /** Largest stretch of a video that no cut has used yet. */
+  const gapOf = it => {
+    const dur = it.duration || 0, u = (used.get(it.id) || []).slice().sort((a, b) => a[0] - b[0]);
+    let g = [0, 0], prev = 0;
+    for (const [a, b] of u) { if (a - prev > g[1] - g[0]) g = [prev, a]; prev = Math.max(prev, b); }
+    if (dur - prev > g[1] - g[0]) g = [prev, dur];
+    return g;
+  };
+  const take = need => {
+    if (!media.length) return null;
+    const fresh = c => !uses.get(c.id) || (c.type === 'video' && gapOf(c)[1] - gapOf(c)[0] >= need * MIN_REUSE_SPEED);
+    let it = null;
+    for (let k = 0; k < media.length && !it; k++) { const c = media[(mi + k) % media.length]; if (fresh(c)) { it = c; mi = mi + k + 1; } }
+    if (!it) { // everything is used: repeat a video (another moment where possible) rather than a photo
+      const room = c => gapOf(c)[1] - gapOf(c)[0], vids = media.filter(m => m.type === 'video');
+      it = vids.length ? vids.reduce((a, c) => (room(c) > room(a) + 1e-6 || (Math.abs(room(c) - room(a)) <= 1e-6 && (uses.get(c.id) || 0) < (uses.get(a.id) || 0)) ? c : a)) : media[mi++ % media.length];
+    }
+    uses.set(it.id, (uses.get(it.id) || 0) + 1);
+    return it;
+  };
   const windowFor = (it, span) => {
     const dur = it.duration || 0, u = used.get(it.id) || [];
     const sc = scans.get ? scans.get(it.id) : null;
     let s;
     if (sc) s = bestStart(sc, span, Math.min(0.15, Math.max(0, dur - span)), Math.max(span, dur - 0.05), u);
-    else { const k = u.length, n = Math.max(1, Math.ceil(media.filter(m => m.id === it.id).length ? (inst.length / media.length) : 1)); s = clamp(((k + 0.5) / (n + 0.5)) * Math.max(0, dur - span) * 0.95, 0, Math.max(0, dur - span)); if (!isFinite(s)) s = 0; }
+    else { const g = gapOf(it); s = g[0] > 0 ? g[0] : Math.min(0.15, Math.max(0, g[1] - span)); if (!isFinite(s)) s = 0; }
     s = clamp(s, 0, Math.max(0, dur - span));
     u.push([s, s + span]); used.set(it.id, u);
     return s;
@@ -138,7 +193,8 @@ export function buildFromFormat(fmt, { items = [], scans = new Map(), fields = {
       const curve = seg.curve ? CURVES[seg.curve] : null, cm = curveMean(curve);
       let speed = seg.speed || 1;
       const dur = Math.max(0.05, it.duration || 0);
-      if (len * speed * cm > dur - 0.05) speed = Math.max(0.25, (dur - 0.05) / (len * cm));
+      if (!(used.get(it.id) || []).length) { if (len * speed * cm > dur - 0.05) speed = Math.max(0.25, (dur - 0.05) / (len * cm)); }
+      else { const g = gapOf(it), room = g[1] - g[0]; if (len * speed * cm > room) speed = Math.max(MIN_REUSE_SPEED * speed, room / (len * cm)); }
       const span = Math.min(dur, len * speed * cm);
       const s = windowFor(it, span);
       return newClip(it, { in: s, out: s + span, speed, curve, smooth: !!seg.smooth || speed < 0.8, ...common });
@@ -146,30 +202,38 @@ export function buildFromFormat(fmt, { items = [], scans = new Map(), fields = {
     const z = (i % 2 === 0);
     return newClip(it, { dur: len, ken: { from: { s: z ? 1 : 1.14, x: 0, y: 0 }, to: { s: z ? 1.14 : 1, x: (i % 3 - 1) * 0.02, y: 0 } }, ...common });
   };
+  // Chapter titles: with more cuts than titles, each title covers a run of cuts and is shown once.
+  const reps = new Map(); for (const x of inst) reps.set(x.seg, (reps.get(x.seg) || 0) + 1);
+  const labelAt = (x, n) => { const c = reps.get(x.seg) || 1; return c > n ? Math.floor(x.rep * n / c) : x.rep % n; };
+  let lastLabel = null;
   let t = 0;
   inst.forEach((x, i) => {
     const seg = x.seg, segLen = x.beats * pb, len = segLen + (trs[i]?.dur || 0);
-    const labels = labelsFor(seg, fields), labelText = labels ? labels[x.rep % labels.length] : '';
+    const labels = labelsFor(seg, fields), li = labels ? labelAt(x, labels.length) : -1, labelText = labels ? labels[li] : '';
     if (seg.card) {
       p.clips.push(newClip(null, { kind: 'card', dur: len, color: useBrand && brand.colors?.[1] ? brand.colors[1] : seg.card.color, color2: seg.card.color2 || null, tr: trs[i] || undefined, label: 'Details card' }));
     } else if (seg.split) {
       p.clips.push(newClip(null, { kind: 'card', dur: len, color: '#000000', tr: trs[i] || undefined, label: 'Split screen' }));
       for (const [k, y] of [[0, 0.25], [1, 0.75]]) {
-        const it = take(); if (!it) continue;
+        const it = take(segLen); if (!it) continue;
         const type = it.type === 'video' ? 'video' : it.type === 'gif' ? 'gif' : 'image';
         const o = newOverlay(type, { media: it.id, start: t, end: t + segLen, x: 0.5, y, w: 1, h: 0.5, anim: { in: 'none', out: 'none' }, volume: 0, mute: true, srcDur: it.duration || 0 });
         if (type === 'video') o.in = windowFor(it, Math.min(it.duration || segLen, segLen));
         p.overlays.push(o);
       }
     } else {
-      p.clips.push(mkClip(take(), len, x, i, labelText));
+      const need = len * (seg.speed || 1) * curveMean(seg.curve ? CURVES[seg.curve] : null);
+      p.clips.push(mkClip(take(need), len, x, i, labelText));
     }
     for (const spec of seg.text || []) {
       const text = fillText(spec.t, fields); if (!text) continue;
       const st = t + (spec.d || 0) * pb, en = Math.min(t + segLen, st + (spec.len ? spec.len * pb : segLen));
       if (en - st > 0.2) p.overlays.push(textOverlay(spec, text, st, en, brand));
     }
-    if (labelText && seg.label) p.overlays.push(textOverlay({ ...seg.label, anim: 'pop' }, labelText, t, t + segLen, brand));
+    if (labelText && seg.label) {
+      if (lastLabel && lastLabel.seg === seg && lastLabel.li === li) lastLabel.ov.end = t + segLen;
+      else { const ov = textOverlay({ ...seg.label, anim: 'pop' }, labelText, t, t + segLen, brand); p.overlays.push(ov); lastLabel = { seg, li, ov }; }
+    }
     for (const s of seg.stickers || []) p.overlays.push(newOverlay('sticker', { kind: s.kind, start: t + (s.d || 0) * pb, end: t + segLen, x: s.x, y: s.y, w: s.w, anim: { in: 'fade', out: 'fade' } }));
     t += segLen;
   });
@@ -182,7 +246,7 @@ export function buildFromFormat(fmt, { items = [], scans = new Map(), fields = {
   }
   if (useBrand) {
     const endLen = plan.endBeats * pb, c1 = brand.colors?.[0] || '#ff5a36', c2 = brand.colors?.[1] || '#111114';
-    p.clips.push(newClip(null, { kind: 'card', dur: endLen, color: c2, color2: brand.endStyle === 'solid' ? null : c1, label: 'End card' }));
+    p.clips.push(newClip(null, { kind: 'card', dur: endLen, color: c2, color2: brand.endStyle === 'solid' ? null : c1, label: 'End card', endCard: true }));
     const s0 = mainEndT, s1 = mainEndT + endLen;
     if (brand.logo) p.overlays.push(newOverlay('image', { media: brand.logo, start: s0, end: s1, x: 0.5, y: 0.36, w: 0.34, anim: { in: 'pop', out: 'none' } }));
     if (brand.name) p.overlays.push(textOverlay({ p: 'title', y: 0.5, size: 92, font: brand.fontHead }, brand.name, s0, s1, brand));

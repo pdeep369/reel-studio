@@ -93,10 +93,11 @@ async function renderProjects(list) {
 }
 
 registerScreen('home', async () => {
-  let cat = store.ui.cat || detectCategory(store.ui.subject), manual = !!store.ui.cat;
+  const guess = v => (String(v || '').trim() ? detectCategory(v) : null);
+  let cat = store.ui.cat || guess(store.ui.subject), manual = !!store.ui.cat;
   const cv = h('canvas', { class: 'hero-canvas', 'aria-label': 'Live preview of your reel\'s opening', role: 'img' });
-  let demo = heroProject(store.ui.subject, cat, store.brand);
-  const redraw = debounce(() => { demo = heroProject(store.ui.subject, cat, store.brand); }, 120);
+  let demo = heroProject(store.ui.subject, cat || 'other', store.brand);
+  const redraw = debounce(() => { demo = heroProject(store.ui.subject, cat || 'other', store.brand); }, 120);
   const saveSubject = debounce(v => { storage.setKV('subject', v).catch(() => {}); }, 400);
   const chipsEl = h('div', { class: 'chips cats', role: 'group', 'aria-label': 'What kind of reel' });
   const paintChips = () => { for (const b of chipsEl.children) b.setAttribute('aria-pressed', String(b.dataset.id === cat)); };
@@ -106,7 +107,7 @@ registerScreen('home', async () => {
   subject.addEventListener('input', () => {
     store.ui.subject = subject.value; saveSubject(subject.value);
     if (!subject.value.trim()) { manual = false; store.ui.cat = null; }
-    if (!manual) { cat = detectCategory(subject.value); paintChips(); }
+    if (!manual) { cat = guess(subject.value); paintChips(); }
     redraw();
   });
   const showFormats = () => { store.ui.subject = subject.value.trim(); store.ui.cat = cat; go('formats'); };

@@ -64,6 +64,7 @@ function buildEditor() {
   const ed = { get time() { return player.time; }, get playing() { return player.playing; } };
   const player = createPlayer({
     canvas: pv, getProject: () => store.project, getBrand: () => store.brand, scale: 0.4,
+    getRest: () => (store.sel && store.sel.kind === 'overlay' ? new Set([store.sel.id]) : null),
     onTime: () => { updateTC(); ed.timeline && (ed.playing ? ed.timeline.setTime(player.time) : null); drawUI(); },
     onState: ({ playing }) => { mount(playBtn, icon(playing ? 'pause' : 'play')); playBtn.setAttribute('aria-label', playing ? 'Pause' : 'Play'); if (!playing) ed.timeline.setTime(player.time); },
     onError: e => showError(e),
@@ -98,7 +99,7 @@ function buildEditor() {
     play() { player.play(); }, pause() { player.pause(); }, toggle() { player.toggle(); },
     select(sel, { keepPanel = false } = {}) {
       store.sel = sel && sel.id ? sel : null;
-      renderTools(); timeline.refresh(); drawUI();
+      renderTools(); timeline.refresh(); drawUI(); if (!player.playing) player.renderNow();
       if (current && !keepPanel) {
         const cx = context(ed), ok = VALID[current] ? VALID[current].includes(cx.kind) : true;
         const typeOk = !cx.item || cx.kind !== 'overlay' || (current === 'text' ? cx.item.type === 'text' : current === 'media' ? ['gif', 'image', 'video'].includes(cx.item.type) : current === 'sticker' ? ['emoji', 'sticker', 'frame', 'effect'].includes(cx.item.type) : true);
