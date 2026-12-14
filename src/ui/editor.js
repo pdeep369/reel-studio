@@ -453,7 +453,7 @@ function buildEditor() {
   });
   const offSaved = bus.on('saved', ok => { savedEl.textContent = ok === 'off' ? 'Not saved' : ok ? 'Saved' : 'Saving…'; savedEl.classList.toggle('dirty', ok !== true); savedEl.title = ok === 'off' ? 'This browser is blocking storage. Use Save project file to keep your work.' : ''; });
   const offProject = bus.on('project', () => { player.audioDirty(); timeline.refresh(); renderTools(); sizeStage(); });
-  store.thumb = () => { if (!pv.width) return null; const t = document.createElement('canvas'); t.width = 96; t.height = Math.round(96 * pv.height / pv.width); t.getContext('2d').drawImage(pv, 0, 0, t.width, t.height); return t.toDataURL('image/jpeg', 0.6); };
+  store.thumb = () => { if (!pv.width) return null; const t = document.createElement('canvas'); t.width = 180; t.height = Math.round(180 * pv.height / pv.width); t.getContext('2d').drawImage(pv, 0, 0, t.width, t.height); return t.toDataURL('image/jpeg', 0.7); };
   window.__rs.editor = ed;
 
   const el = h('main', { class: 'screen editor', id: 'screen-editor' }, bar, panel, stage, transport, timeline.el, toolbar);

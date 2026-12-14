@@ -9,7 +9,8 @@ import { CATEGORIES } from '../formats.js';
 import { detectCategory } from '../builder.js';
 import { newProject, newClip, newOverlay } from '../model.js';
 import { TEXT_PRESETS } from '../text.js';
-import { pickFiles, env } from '../platform.js';
+import { pickFiles, env, platformEvents } from '../platform.js';
+import { listenOnce, voiceSupported } from './voice.js';
 import { debounce, fmtTime } from '../util.js';
 
 const LOOK = {
@@ -86,10 +87,11 @@ async function renderProjects(list) {
   try { items = await storage.listProjects(); } catch { empty(list, 'My projects can\'t be shown because this browser is blocking storage.'); return; }
   const refresh = () => renderProjects(list);
   if (!items.length) { empty(list, 'Reels you make are saved here as you edit, in this browser.'); return; }
-  mount(list, ...items.map(pr => h('div', { class: 'proj' },
-    h('button', { type: 'button', class: 'proj-open', onClick: async () => { if (await openProject(pr.id)) go('editor', { id: pr.id }); } },
-      pr.thumb ? h('img', { class: 'proj-thumb', src: pr.thumb, alt: '' }) : h('span', { class: 'proj-thumb blank', text: (pr.name || 'R').trim().slice(0, 1).toUpperCase() }),
-      h('span', { class: 'proj-text' }, h('strong', { text: pr.name || 'Untitled reel' }), h('span', { class: 'mute', text: pr.dur ? `${fmtTime(pr.dur, 0)} long, ${timeAgo(pr.updated).replace(/^E/, 'e')}` : timeAgo(pr.updated) }))),
+  list.classList.add('covers');
+  mount(list, ...items.map(pr => h('div', { class: 'cover' },
+    h('button', { type: 'button', class: 'cover-open', 'aria-label': `Open ${pr.name || 'Untitled reel'}`, onClick: async () => { if (await openProject(pr.id)) go('editor', { id: pr.id }); } },
+      pr.thumb ? h('img', { class: 'cover-img', src: pr.thumb, alt: '' }) : h('span', { class: 'cover-img blank', text: (pr.name || 'R').trim().slice(0, 1).toUpperCase() }),
+      h('strong', { text: pr.name || 'Untitled reel' }), h('span', { class: 'mute', text: pr.dur ? `${fmtTime(pr.dur, 0)} · ${timeAgo(pr.updated).replace(/^Edited /, '')}` : timeAgo(pr.updated) })),
     iconBtn('more', `More for ${pr.name}`, () => projectMenu(pr, refresh)))));
 }
 
@@ -112,8 +114,21 @@ registerScreen('home', async () => {
     redraw();
   });
   const showFormats = () => { store.ui.subject = subject.value.trim(); store.ui.cat = cat; go('formats'); };
+  let listening = null;
+  const mic = h('button', { type: 'button', class: 'mic', 'aria-label': 'Speak the subject', 'aria-pressed': 'false', title: 'Speak instead of typing', onClick: () => {
+    if (listening) { listening.stop(); return; }
+    const setState = st => { const on = st === 'listening'; mic.setAttribute('aria-pressed', String(on)); mic.setAttribute('aria-label', on ? 'Stop listening' : 'Speak the subject'); };
+    listening = listenOnce({ onState: setState });
+    listening.done.then(text => {
+      if (text) { subject.value = text; subject.dispatchEvent(new Event('input', { bubbles: true })); }
+      else toast('Didn\'t catch that', { type: 'warn', fix: 'Tap the mic and speak, or type instead', ms: 3000 });
+    }).catch(e => showError(e)).finally(() => { listening = null; setState('idle'); });
+  } }, icon('mic', 22));
+  const paintMic = () => { mic.hidden = !voiceSupported(); };
+  paintMic();
+  const offCaps = platformEvents.on ? platformEvents.on('caps', paintMic) : () => {};
   subject.addEventListener('keydown', e => { if (e.key === 'Enter') showFormats(); });
-  const tile = (ic, label, sub, fn) => h('button', { type: 'button', class: 'tile', onClick: () => Promise.resolve(fn()).catch(showError) }, icon(ic, 26), h('span', { class: 'tile-text' }, h('strong', { text: label }), h('span', { text: sub })));
+  const tool = (ic, label, sub, fn) => h('button', { type: 'button', class: 'mini-tool', title: sub, onClick: () => Promise.resolve(fn()).catch(showError) }, icon(ic, 20), h('span', { text: label }));
   const list = h('div', { class: 'proj-list' });
   const el = h('main', { class: 'screen home', id: 'screen-home' },
     h('header', { class: 'topbar' },
@@ -122,21 +137,21 @@ registerScreen('home', async () => {
     h('section', { class: 'hero' },
       h('h1', { id: 'home-title', text: 'What\'s your reel about?' }),
       h('p', { class: 'lede', text: 'Type a few words, pick one of six ready formats, add your clips. The reel is cut to the beat for you, and you can change anything after.' }),
-      h('div', { class: 'hero-input' }, subject),
+      h('div', { class: 'hero-input' }, subject, mic),
       chipsEl,
       h('div', { class: 'hero-cta' }, btn('Show formats', { kind: 'primary big', icon: 'film', onClick: showFormats })),
       h('figure', { class: 'hero-reel' }, h('div', { class: 'phone' }, cv), h('figcaption', { text: 'Preview changes as you type' }))),
-    h('section', { class: 'starts' },
-      h('h2', { text: 'Or start another way' }),
-      h('div', { class: 'tiles' },
-        tile('plus', 'Free edit', 'A blank timeline, all tools', async () => { const p = await createProject({ name: subject.value.trim() || 'Untitled reel' }); go('editor', { id: p.id }); }),
-        tile('folder', 'Open project file', 'Continue a reel from another device', openFileFlow),
-        tile('convert', 'MOV → MP4', 'iPhone videos to MP4, sound kept', () => go('converter')),
-        tile('brand', 'Brand kit', 'Logo, colours, @handle, end card', () => go('brand')))),
     h('section', { class: 'projects' },
-      h('h2', { text: 'My projects' }),
+      h('h2', { text: 'Recent reels' }),
       list,
-      h('p', { class: 'note', text: 'Reels are saved in this browser as you edit. To continue on another phone or laptop, use Save project file from a reel\'s menu.' })));
+      h('p', { class: 'note', text: 'Reels are saved in this browser as you edit. To continue on another phone or laptop, use Save project file from a reel\'s menu.' })),
+    h('section', { class: 'starts' },
+      h('h2', { text: 'More ways to start' }),
+      h('div', { class: 'mini-tools' },
+        tool('plus', 'Free edit', 'A blank timeline with every tool', async () => { const p = await createProject({ name: subject.value.trim() || 'Untitled reel' }); go('editor', { id: p.id }); }),
+        tool('folder', 'Open project file', 'Continue a reel from another device', openFileFlow),
+        tool('convert', 'MOV → MP4', 'iPhone videos to MP4, sound kept', () => go('converter')),
+        tool('brand', 'Brand kit', 'Logo, colours, @handle, end card', () => go('brand')))));
   renderProjects(list);
   let stop = () => {};
   return {
@@ -146,6 +161,6 @@ registerScreen('home', async () => {
       fitCanvas(cv, r.width || 160, (r.width || 160) * 16 / 9);
       stop = playLoop(cv, demo.len, t => drawMini(demo.project, t, cv, store.brand), { still: 0.9 });
     },
-    leave() { stop(); },
+    leave() { stop(); offCaps && offCaps(); if (listening) listening.stop(); },
   };
 });
