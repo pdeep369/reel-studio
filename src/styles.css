@@ -532,3 +532,11 @@ body:has(#screen-editor) .toasts{bottom:auto;top:calc(62px + env(safe-area-inset
 .coach-actions{display:flex;justify-content:flex-end;gap:8px}
 @media (prefers-reduced-motion:reduce){.coach-hole{transition:none}}
 @media (min-width:700px){.toolbar.root{grid-template-columns:repeat(6,92px);justify-content:center}}
+
+/* formats made with your own clips */
+.own-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border:1px dashed var(--line2);border-radius:14px;margin:0 0 14px}
+.own-bar .grow{flex:1}
+.own-count{font-weight:700;color:var(--mari)}
+.pv-time{display:block;text-align:center;font-variant-numeric:tabular-nums;color:var(--mute);font-size:13px;margin-top:6px}
+.fmt-row .row-strip{display:block;width:100%;height:auto;margin:8px 0 4px;border-radius:6px}
+.own-acts{display:flex;align-items:center;gap:4px;margin-left:auto;flex:none}

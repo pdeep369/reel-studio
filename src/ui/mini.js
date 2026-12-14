@@ -20,10 +20,19 @@ export function drawMini(project, t, target, brand = null) {
   ctx.drawImage(R.canvas, 0, 0, target.width, target.height);
 }
 /** Draws project at time t into a rectangle of a 2D context (for strips of frames). */
-export function drawInto(project, t, ctx, x, y, w, h, brand = null) {
+export function drawInto(project, t, ctx, x, y, w, h, brand = null, src = null) {
   if (!R) R = createRenderer(document.createElement('canvas'));
-  R.render(project, t, simpleSource(brand), { scale: w / project.w });
+  R.render(project, t, src || simpleSource(brand), { scale: w / project.w });
   ctx.drawImage(R.canvas, x, y, w, h);
+}
+/** A source that shows still frames grabbed from your clips: stills maps item id → [{ t, cv }]. */
+export function stillsSource(brand, stills) {
+  const base = simpleSource(brand);
+  return { ...base, video: (id, it, t) => {
+    const list = it && stills.get(it.id); if (!list || !list.length) return null;
+    let best = list[0]; for (const f of list) if (Math.abs(f.t - t) < Math.abs(best.t - t)) best = f;
+    return best.cv;
+  } };
 }
 /** Plays fn(t) in a loop of `len` seconds while the canvas is on screen. Returns stop(). Reduced motion: one still frame. */
 export function playLoop(target, len, frame, { still = 0.9 } = {}) {

@@ -3,7 +3,9 @@ import { h, mount } from './dom.js';
 import { icon } from './icons.js';
 import { btn, iconBtn, sheet, toast, showError, segmented, select, toggle, field, input, progressBox } from './widgets.js';
 import { store, back, go, registerScreen, importMedia, setProject, saveNow, createProject, edit, undo, restoreMedia } from './app.js';
-import { fitCanvas, drawMini, drawInto, playLoop } from './mini.js';
+import { fitCanvas, drawMini, drawInto, playLoop, stillsSource } from './mini.js';
+import { createPlayer } from '../player.js';
+import { pickFiles as pickMedia } from '../platform.js';
 import { runAI } from './aiui.js';
 import * as storage from '../storage.js';
 import * as media from '../media.js';
@@ -14,7 +16,7 @@ import { scanVideo } from '../analyze.js';
 import { makeBeat, BEAT_STYLES } from '../synth.js';
 import { bufferToItem, decodeFile, decodeRange } from '../audio.js';
 import { detectBeats } from '../dsp.js';
-import { layout, duration, newAudioClip } from '../model.js';
+import { layout, duration, newAudioClip, activeMain, sourceTime } from '../model.js';
 import { pickFiles } from '../platform.js';
 import { fmtTime, parseTime } from '../util.js';
 
@@ -53,6 +55,78 @@ function paintStrip(cv, f, fields) {
     drawInto(p, t, ctx, x, 0, sw * d, sh * d);
     ctx.restore();
   }
+  delete cv.dataset.own;
+}
+
+// ---------------- your own clips in every format ----------------
+const stillCache = new Map();
+async function stillAt(it, t) {
+  const key = `${it.id}@${Math.max(0, t).toFixed(1)}`;
+  if (stillCache.has(key)) return stillCache.get(key);
+  let cv = null;
+  try { cv = await media.frameAt(it, Math.max(0, t), 200); } catch { cv = null; }
+  stillCache.set(key, cv);
+  return cv;
+}
+/** Your clips that can be shown here: photos, and videos whose frames can be read. */
+async function usableClips(items) {
+  const out = [];
+  for (const it of items) {
+    if (it.type === 'video') { if (await stillAt(it, Math.min(0.5, (it.duration || 0) / 2))) out.push(it); }
+    else if (it.type === 'image') { try { if (await media.imageBitmap(it.id)) out.push(it); } catch { /* unreadable photo */ } }
+    else if (it.type === 'gif') out.push(it);
+  }
+  return out;
+}
+function ownProject(f, fields, items) {
+  const ph = Object.fromEntries(f.fields.map(x => [x.key, x.ph]));
+  return buildFromFormat(f, { items, fields: { ...ph, ...filled(fields) }, music: { type: 'original' }, length: 'auto' });
+}
+/** Five moments of the format made with your clips, from still frames (no video playback needed). */
+async function paintOwnStrip(cv, f, fields, items, isCurrent = () => true) {
+  const n = 5, gap = 4, w = cv.clientWidth || 300;
+  const sw = (w - gap * (n - 1)) / n, sh = sw * 16 / 9;
+  const p = ownProject(f, fields, items), L = layout(p);
+  const times = Array.from({ length: n }, (_, k) => { const seg = L[Math.min(L.length - 1, Math.round(k * (L.length - 1) / (n - 1)))]; return seg.start + Math.min(0.95, (seg.end - seg.start) * 0.6); });
+  const stills = new Map();
+  const want = async (it, st) => { if (!it || it.type !== 'video') return; const fr = await stillAt(it, st); if (fr) { if (!stills.has(it.id)) stills.set(it.id, []); stills.get(it.id).push({ t: st, cv: fr }); } };
+  for (const t of times) {
+    for (const a of activeMain(p, t)) if (a.clip.kind === 'video') await want(media.getItem(a.clip.media), sourceTime(a.clip, a.local));
+    for (const o of p.overlays) if (o.type === 'video' && t >= o.start && t < o.end) await want(media.getItem(o.media), (o.in || 0) + (t - o.start) * (o.speed || 1));
+    if (!isCurrent()) return;
+  }
+  if (!isCurrent() || !cv.isConnected) return;
+  fitCanvas(cv, w, sh);
+  const d = cv.width / w, ctx = cv.getContext('2d'), src = stillsSource(null, stills);
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  times.forEach((t, k) => {
+    const x = k * (sw + gap) * d;
+    ctx.save(); ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, 0, sw * d, sh * d, 6 * d) : ctx.rect(x, 0, sw * d, sh * d); ctx.clip();
+    drawInto(p, t, ctx, x, 0, sw * d, sh * d, null, src);
+    ctx.restore();
+  });
+  cv.dataset.own = '1';
+}
+/** The real reel made with your clips, played with their own sound. */
+function openOwnPreview(f, fields, onUse, items) {
+  const p = ownProject(f, fields, items), len = duration(p);
+  const cv = h('canvas', { role: 'img', 'aria-label': `${f.name} made with your clips` });
+  const time = h('span', { class: 'pv-time', text: '0:00.0' });
+  const phone = h('div', { class: 'phone' }, cv);
+  let player = null;
+  const s = sheet(f.name, h('div', { class: 'preview-sheet' }, h('div', { class: 'preview-phone' }, phone, time),
+    h('div', { class: 'preview-info' }, h('p', { text: f.why }), facts(f), h('p', { class: 'mute small', text: 'Made with your clips and their own sound. Tap the picture to pause. The music is added when you make the reel.' }),
+      btn('Use this format', { kind: 'primary', icon: 'check', onClick: () => { s.close(); onUse(); } }))), { onClose: () => { if (player) player.destroy(); player = null; } });
+  cv.addEventListener('click', () => player && player.toggle());
+  requestAnimationFrame(() => {
+    const w = phone.clientWidth - 10 || 220, dpr = Math.min(2, window.devicePixelRatio || 1);
+    fitCanvas(cv, w, w * 16 / 9);
+    player = createPlayer({ canvas: cv, getProject: () => p, getBrand: () => store.brand, scale: Math.min(1, (w * dpr) / p.w),
+      onTime: () => { if (player) time.textContent = `${fmtTime(player.time, 1)} / ${fmtTime(len, 0)}`; },
+      onState: ({ playing }) => { if (!playing && player && player.time >= len - 0.05) { player.seek(0); player.play(); } },
+      onError: () => {} });
+    player.seek(0); player.play();
+  });
 }
 const facts = f => h('ul', { class: 'facts' },
   h('li', {}, icon('time', 16), `${f.len} s`), h('li', {}, icon('film', 16), `${f.clips[0]}–${f.clips[1]} clips`), h('li', {}, icon('music', 16), styleName(f.music.style)));
@@ -165,7 +239,7 @@ function progressUI(title) {
 function brandReady() { const b = store.brand; return !!(b && (b.name || b.handle || b.logo)); }
 function openSetup(f, ctx) {
   const st = {
-    items: [], fields: prefill(f, ctx.subject, ctx.ideas?.fields?.[f.id]),
+    items: [...(ctx.items || [])], fields: prefill(f, ctx.subject, ctx.ideas?.fields?.[f.id]),
     music: { type: 'beat', style: f.music.style, styleChosen: false, songs: [], video: null, start: 0 },
     length: 'auto', useBrand: brandReady() && store.brand.endCard !== false,
   };
@@ -263,7 +337,27 @@ registerScreen('formats', () => {
   const title = h('h1', {});
   const chips = h('div', { class: 'chips cats', role: 'group', 'aria-label': 'What kind of reel' }, CATEGORIES.map(c => h('button', { type: 'button', class: 'cat-chip', 'data-id': c.id, 'aria-pressed': String(c.id === cat), text: c.name, onClick: () => { cat = c.id; store.ui.cat = cat; for (const b of chips.children) b.setAttribute('aria-pressed', String(b.dataset.id === cat)); paint(); } })));
   let painting = 0;
+  const ownBar = h('div', { class: 'own-bar' });
+  const pickOwn = async () => {
+    const files = await pickMedia({ accept: 'video/*,image/*,.mov,.MOV,.heic', multiple: true });
+    if (!files.length) return;
+    const t = toast(`Adding ${files.length} file${files.length > 1 ? 's' : ''}…`, { ms: 60000 });
+    let got = [], ok = [];
+    try { got = (await importMedia(files)).filter(it => ['video', 'image', 'gif'].includes(it.type)); ok = await usableClips(got); } finally { t.remove(); }
+    const bad = files.length - ok.length;
+    if (bad > 0) toast(`${bad} file${bad > 1 ? 's' : ''} couldn't be read and ${bad > 1 ? 'were' : 'was'} left out`, { type: 'warn', fix: 'iPhone videos may need MOV → MP4 first on a laptop' });
+    if (!ok.length) return;
+    store.ui.ownClips = ok; paintOwnBar(); paint();
+  };
+  function paintOwnBar() {
+    const n = (store.ui.ownClips || []).length;
+    if (!n) mount(ownBar, btn('Preview with my clips', { icon: 'plus', onClick: () => pickOwn().catch(showError) }), h('span', { class: 'mute small', text: 'See each format made with your own videos and photos.' }));
+    else mount(ownBar, h('span', { class: 'own-count', text: `Made with your ${n} clip${n > 1 ? 's' : ''}` }),
+      h('span', { class: 'own-acts' }, btn('Change clips', { small: true, onClick: () => pickOwn().catch(showError) }), iconBtn('close', 'Clear my clips', () => { store.ui.ownClips = []; paintOwnBar(); paint(); })));
+  }
+  paintOwnBar();
   function paint() {
+    const own = store.ui.ownClips || [];
     const ideas = ideasCache.get(ideasKey()) || null;
     title.textContent = subject ? `Formats for “${subject}”` : `${catName(cat)} formats`;
     let list = suggestFormats(cat);
@@ -271,22 +365,25 @@ registerScreen('formats', () => {
     const cards = list.map(f => {
       const cv = h('canvas', { class: 'fmt-strip' });
       const fields = prefill(f, subject, ideas?.fields?.[f.id]);
-      const use = () => openSetup(f, { subject, cat, ideas });
+      const use = () => openSetup(f, { subject, cat, ideas, items: own });
+      const preview = () => (own.length ? openOwnPreview(f, fields, use, own) : openPreview(f, fields, use));
       return { f, cv, fields, el: h('article', { class: 'fmt-card' },
-        h('button', { type: 'button', class: 'strip-btn', 'aria-label': `Play a preview of ${f.name}`, onClick: () => openPreview(f, fields, use) }, cv, h('span', { class: 'strip-play' }, icon('play', 18))),
+        h('button', { type: 'button', class: 'strip-btn', 'aria-label': `Play a preview of ${f.name}`, onClick: preview }, cv, h('span', { class: 'strip-play' }, icon('play', 18))),
         h('div', { class: 'fmt-info' },
           h('h3', { text: f.name }),
           h('p', { class: 'why', text: f.why }),
           ideas?.hooks?.[f.id] ? h('p', { class: 'hook' }, icon('magic', 16), h('span', { text: ideas.hooks[f.id] })) : null,
           facts(f),
-          h('div', { class: 'row' }, btn('Use this format', { kind: 'primary', onClick: use }), btn('Preview', { kind: 'ghost', icon: 'play', small: true, onClick: () => openPreview(f, fields, use) })))) };
+          h('div', { class: 'row' }, btn('Use this format', { kind: 'primary', onClick: use }), btn('Preview', { kind: 'ghost', icon: 'play', small: true, onClick: preview })))) };
     });
     const free = h('article', { class: 'fmt-free' }, icon('plus', 28), h('h3', { text: 'Free edit' }), h('p', { class: 'why', text: 'A blank timeline with every tool. Add clips, music and text your own way.' }),
       btn('Start blank', { onClick: async () => { const p = await createProject({ name: subject || 'Untitled reel' }); go('editor', { id: p.id }); } }));
     mount(grid, ...cards.map(c => c.el), free);
     const seq = ++painting;
-    (async () => { for (const c of cards) { await new Promise(r => setTimeout(r, 0)); if (seq !== painting || !c.cv.isConnected) return; try { paintStrip(c.cv, c.f, c.fields); } catch { /* preview only */ } } })();
-    document.fonts && document.fonts.ready.then(() => { if (seq === painting) for (const c of cards) if (c.cv.isConnected) { try { paintStrip(c.cv, c.f, c.fields); } catch { /* ignore */ } } });
+    const current = () => seq === painting;
+    const paintCard = async c => { if (own.length) { try { await paintOwnStrip(c.cv, c.f, c.fields, own, current); } catch { paintStrip(c.cv, c.f, c.fields); } } else paintStrip(c.cv, c.f, c.fields); };
+    (async () => { for (const c of cards) { await new Promise(r => setTimeout(r, 0)); if (!current() || !c.cv.isConnected) return; try { await paintCard(c); } catch { /* preview only */ } } })();
+    document.fonts && document.fonts.ready.then(async () => { if (!own.length) for (const c of cards) if (current() && c.cv.isConnected) { try { paintStrip(c.cv, c.f, c.fields); } catch { /* ignore */ } } });
   }
   const rank = async () => {
     const fmts = suggestFormats(cat);
@@ -303,6 +400,7 @@ registerScreen('formats', () => {
     h('header', { class: 'pagebar' }, btn('Back', { icon: 'back', kind: 'ghost', onClick: back }), title),
     h('div', { class: 'page-body wide' },
       h('div', { class: 'fmt-top' }, chips, btn('Rank with AI', { icon: 'magic', onClick: () => rank().catch(showError) })),
+      ownBar,
       grid));
   let onResize = null;
   return { el, shown() { let w = grid.clientWidth; onResize = () => { if (Math.abs(grid.clientWidth - w) > 40) { w = grid.clientWidth; paint(); } }; window.addEventListener('resize', onResize); }, leave() { window.removeEventListener('resize', onResize); painting++; } };
@@ -316,8 +414,21 @@ export function openTryAnother() {
   const rows = h('div', { class: 'fmt-rows' });
   const chips = h('div', { class: 'chips' }, CATEGORIES.map(c => h('button', { type: 'button', class: 'chip', 'data-id': c.id, 'aria-pressed': String(c.id === cat), text: c.name, onClick: () => { cat = c.id; for (const b of chips.children) b.setAttribute('aria-pressed', String(b.dataset.id === cat)); paintRows(); } })));
   let s;
-  const paintRows = () => mount(rows, ...suggestFormats(cat).filter(f => f.id !== p.meta.formatId).map(f => h('button', { type: 'button', class: 'fmt-row', onClick: () => { s.close(); rebuild(f).catch(e => showError(e, 'Couldn\'t rebuild the reel')); } },
-    h('span', { class: 'fmt-row-text' }, h('strong', { text: f.name }), h('span', { class: 'mute', text: f.why })), facts(f))));
+  let seq = 0;
+  const srcItems = (p.meta.sources || [...new Set(p.clips.map(c => c.media).filter(Boolean))]).map(id => media.getItem(id)).filter(Boolean);
+  const paintRows = () => {
+    const mine = ++seq, made = [];
+    mount(rows, ...suggestFormats(cat).filter(f => f.id !== p.meta.formatId).map(f => {
+      const cv = h('canvas', { class: 'row-strip', 'aria-hidden': 'true' });
+      made.push({ f, cv });
+      return h('button', { type: 'button', class: 'fmt-row', onClick: () => { s.close(); rebuild(f).catch(e => showError(e, 'Couldn\'t rebuild the reel')); } },
+        h('span', { class: 'fmt-row-text' }, h('strong', { text: f.name }), h('span', { class: 'mute', text: f.why })), cv, facts(f));
+    }));
+    (async () => {
+      const items = await usableClips(srcItems);
+      for (const { f, cv } of made) { if (mine !== seq) return; if (!items.length) { paintStrip(cv, f, p.meta.fields || {}); continue; } try { await paintOwnStrip(cv, f, p.meta.fields || {}, items, () => mine === seq); } catch { /* preview only */ } }
+    })();
+  };
   paintRows();
   s = sheet('Try another format', h('div', { class: 'dialog' }, h('p', { class: 'mute', text: 'Your clips, text and music choice stay the same. Edits made after the reel was built are replaced; Undo brings them back.' }), chips, rows), { id: 'another-sheet' });
 }
