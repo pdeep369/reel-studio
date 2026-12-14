@@ -7,7 +7,10 @@ import * as platform from './platform.js';
 import * as render from './render.js';
 import * as looks from './looks.js';
 import * as removal from './removal.js';
+import * as audio from './audio.js';
+import * as synth from './synth.js';
+import * as dsp from './dsp.js';
 
-window.__rs = { mods: { model, storage, projectfile, media, platform, render, looks, removal } };
+window.__rs = { mods: { model, storage, projectfile, media, platform, render, looks, removal, audio, synth, dsp } };
 const app = document.getElementById('app');
 app.innerHTML = '<main class="home"><h1>Reel Studio</h1></main>';
