@@ -6,7 +6,7 @@ with sync_playwright() as p:
     page.wait_for_timeout(600)
     c.ok(page.is_visible('#subject'), 'subject box visible')
     chips = page.eval_on_selector_all('.cat-chip', 'els => els.map(e => e.textContent.trim())')
-    c.ok(chips == ['Trip', 'Event', 'Wedding', 'Sports day', 'Session promo', 'Other'], 'six category chips ' + repr(chips))
+    c.ok(chips == ['Trip', 'Event', 'Wedding', 'Festival', 'Sports day', 'Session promo', 'Other'], 'seven category chips ' + repr(chips))
     for label in ['Free edit', 'Open project file', 'MOV → MP4', 'Brand kit', 'Help']:
         c.ok(page.get_by_role('button', name=label).count() >= 1, 'button: ' + label)
     page.fill('#subject', 'Annual sports day 2026')
