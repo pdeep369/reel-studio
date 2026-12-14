@@ -52,6 +52,7 @@ with sync_playwright() as p:
     c.ok(17 < st['dur'] < 23, 'about 20 s long (%.1f)' % st['dur'])
     c.ok(st['caption'] == 'Who won? Watch till the end 🏆', 'AI caption kept')
     before = st
+    page.get_by_role('button', name='More', exact=True).click()
     page.get_by_role('button', name='Try another format').click()
     page.wait_for_selector('#another-sheet')
     page.locator('#another-sheet .fmt-row', has_text='Team / house intro').click()

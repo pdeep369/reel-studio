@@ -31,16 +31,22 @@ export function slider(label, value, { min = -100, max = 100, step = 1, fmt = v 
   out.addEventListener('click', () => { if (out.dataset.t && Date.now() - out.dataset.t < 350) out.dispatchEvent(new Event('dblclick')); out.dataset.t = Date.now(); });
   return h('div', { class: 'slider' }, h('div', { class: 'slider-top' }, h('span', { text: label }), out), r);
 }
-/** Number field with −/+ nudges. time=true shows m:ss.s and accepts "1:02.5". */
-export function numField(label, value, { step = 0.1, big = 1, min = -Infinity, max = Infinity, time = false, unit = '', onChange, id, dec = 2 } = {}) {
+/** Number field with −/+ nudges. time=true shows m:ss.ss and accepts "1:02.5" or "62.5".
+ *  nudges: [[delta, label], …] (defaults to ±big and ±step). */
+export function numField(label, value, { step = 0.1, big = 1, min = -Infinity, max = Infinity, time = false, unit = '', onChange, id, dec = 2, nudges = null, hint = '' } = {}) {
   const show = v => (time ? fmtTime(v, 2) : (Math.round(v * 10 ** dec) / 10 ** dec) + unit);
-  const inp = h('input', { type: 'text', inputmode: 'decimal', value: show(value), id, 'aria-label': label });
+  const inp = h('input', { type: 'text', inputmode: 'decimal', value: show(value), id, 'aria-label': label, autocomplete: 'off' });
   let cur = value;
-  const set = v => { if (!isFinite(v)) { inp.value = show(cur); return; } cur = clamp(v, min, max); inp.value = show(cur); onChange && onChange(cur); };
-  inp.addEventListener('change', () => set(time ? parseTime(inp.value) : parseFloat(String(inp.value).replace(unit, ''))));
-  inp.addEventListener('keydown', e => { if (e.key === 'Enter') inp.blur(); if (e.key === 'ArrowUp') { e.preventDefault(); set(cur + step); } if (e.key === 'ArrowDown') { e.preventDefault(); set(cur - step); } });
-  const nb = (txt, d) => h('button', { type: 'button', class: 'nudge', text: txt, 'aria-label': `${label} ${d > 0 ? 'plus' : 'minus'} ${Math.abs(d)}`, onClick: () => set(cur + d) });
-  return h('div', { class: 'numfield' }, h('span', { class: 'field-label', text: label }), h('div', { class: 'numrow' }, nb('−' + (big !== step ? big : ''), -big), big !== step ? nb('−' + step, -step) : null, inp, big !== step ? nb('+' + step, step) : null, nb('+' + (big !== step ? big : ''), big)));
+  const set = v => { if (!isFinite(v)) { inp.value = show(cur); return; } const nv = clamp(v, min, max); if (Math.abs(nv - cur) < 1e-9) { inp.value = show(cur); return; } cur = nv; inp.value = show(cur); onChange && onChange(cur); };
+  inp.addEventListener('change', () => set(time ? parseTime(inp.value) : parseFloat(String(inp.value).replace(unit, '').replace(',', '.'))));
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); inp.dispatchEvent(new Event('change')); inp.blur(); } if (e.key === 'ArrowUp') { e.preventDefault(); set(cur + step); } if (e.key === 'ArrowDown') { e.preventDefault(); set(cur - step); } });
+  inp.addEventListener('focus', () => inp.select());
+  const list = nudges || (big !== step ? [[-big, '−' + big], [-step, '−' + step], [step, '+' + step], [big, '+' + big]] : [[-step, '−'], [step, '+']]);
+  const nb = ([d, txt]) => h('button', { type: 'button', class: 'nudge', text: txt, 'aria-label': `${label} ${d > 0 ? 'plus' : 'minus'} ${txt.replace(/[−+]/, '')}`, onClick: () => set(cur + d) });
+  const half = Math.ceil(list.length / 2);
+  const el = h('div', { class: 'numfield' }, h('span', { class: 'field-label', text: label }), h('div', { class: 'numrow' }, list.slice(0, half).map(nb), inp, list.slice(half).map(nb)), hint ? h('span', { class: 'hint', text: hint }) : null);
+  el.setValue = v => { cur = v; if (document.activeElement !== inp) inp.value = show(v); };
+  return el;
 }
 export function toggle(label, value, onChange, { id } = {}) {
   const b = h('button', { type: 'button', role: 'switch', class: 'switch', 'aria-checked': String(!!value), id, 'aria-label': label });

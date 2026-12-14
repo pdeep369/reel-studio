@@ -18,13 +18,13 @@ const hist = createHistory(150);
 
 // ---------- editing ----------
 /** Applies a change to the open project with undo, auto-save (≤1 s) and a 'change' event. */
-export function edit(mutator, { key = null, audio = false, render = true, history = true } = {}) {
+export function edit(mutator, opts = {}) {
   const p = store.project; if (!p) return;
-  if (history) hist.push(JSON.stringify(p), key);
+  if (opts.history !== false) hist.push(JSON.stringify(p), opts.key || null);
   mutator(p);
   p.updated = Date.now();
   markDirty();
-  bus.emit('change', { audio, render, key });
+  bus.emit('change', { audio: false, render: true, tl: true, ...opts });
 }
 function markDirty() { store.ui.saved = false; bus.emit('saved', false); autosave(); }
 export function undo() { const s = hist.undo(JSON.stringify(store.project)); if (s) replaceProject(JSON.parse(s)); return !!s; }
