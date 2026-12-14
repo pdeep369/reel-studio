@@ -10,9 +10,10 @@ const KEYWORDS = {
   sports: ['sport', 'sports', 'match', 'tournament', 'cricket', 'football', 'kabaddi', 'kho kho', 'race', 'athletic', 'athletics', 'marathon', 'cycling', 'championship', 'league', 'trophy', 'medal', 'relay', 'badminton', 'volleyball', 'basketball', 'hockey', 'tennis', 'swimming', 'games day', 'khel', 'રમત', 'खेल'],
   session: ['session', 'workshop', 'seminar', 'webinar', 'class', 'course', 'training', 'talk', 'lecture', 'masterclass', 'bootcamp', 'orientation', 'meetup', 'conference', 'mentoring', 'coaching', 'assembly', 'recipe of success', 'guest speaker', 'q&a', 'promotion', 'promo', 'register', 'admission'],
   trip: ['trip', 'travel', 'tour', 'vacation', 'holiday', 'trek', 'trekking', 'road trip', 'journey', 'visit', 'explore', 'beach', 'mountain', 'mountains', 'hills', 'himachal', 'manali', 'goa', 'ladakh', 'kerala', 'jibhi', 'kasol', 'udaipur', 'jaipur', 'rajasthan', 'getaway', 'camping', 'backpacking', 'yatra', 'pravas', 'પ્રવાસ', 'यात्रा'],
-  event: ['event', 'fest', 'festival', 'annual day', 'function', 'celebration', 'party', 'birthday', 'launch', 'concert', 'competition', 'exhibition', 'garba', 'navratri', 'diwali', 'holi', 'ganesh', 'cultural', 'convocation', 'graduation', 'farewell', 'ceremony', 'treasure hunt', 'hackathon', 'utsav', 'mela', 'show'],
+  event: ['event', 'fest', 'festival', 'annual day', 'function', 'celebration', 'party', 'birthday', 'launch', 'concert', 'competition', 'exhibition', 'cultural', 'convocation', 'graduation', 'farewell', 'ceremony', 'treasure hunt', 'hackathon', 'utsav', 'mela', 'show'],
 };
-const PRIORITY = ['wedding', 'sports', 'session', 'trip', 'event'];
+  KEYWORDS.festival = ['navratri', 'navaratri', 'garba', 'dandiya', 'raas', 'uttarayan', 'uttarayana', 'kite', 'kites', 'patang', 'makar sankranti', 'sankranti', 'diwali', 'deepavali', 'dipawali', 'diya', 'rangoli', 'holi', 'dhuleti', 'holika', 'ganesh', 'ganpati', 'chaturthi', 'janmashtami', 'raksha bandhan', 'rakhi', 'eid', 'christmas', 'durga puja', 'dussehra', 'dasara', 'onam', 'pongal', 'lohri', 'baisakhi', 'નવરાત્રી', 'નવરાત્રિ', 'ગરબા', 'ઉત્તરાયણ', 'પતંગ', 'દિવાળી', 'હોળી', 'ધુળેટી', 'नवरात्रि', 'गरबा', 'दिवाली', 'दीपावली', 'होली', 'उत्तरायण', 'मकर संक्रांति', 'पतंग'];
+const PRIORITY = ['wedding', 'sports', 'session', 'trip', 'festival', 'event'];
 export function detectCategory(subject) {
   const s = ' ' + String(subject || '').toLowerCase() + ' ';
   let best = 'other', bv = 0;
@@ -242,7 +243,8 @@ export function buildFromFormat(fmt, { items = [], scans = new Map(), fields = {
   for (const g of fmt.overlays || []) {
     const text = g.text ? fillText(g.text, fields) : '';
     if (g.text && !text) continue;
-    p.overlays.push(newOverlay(g.type, { kind: g.kind, text, x: g.x, y: g.y, w: g.w, start: (g.from || 0) * pb, end: g.to === 'end' ? mainEndT : g.to * pb, anim: { in: 'fade', out: 'fade' }, z: 950 }));
+    const extra = g.char ? { char: g.char } : { kind: g.kind, text };
+    p.overlays.push(newOverlay(g.type, { ...extra, x: g.x, y: g.y, w: g.w, start: (g.from || 0) * pb, end: g.to === 'end' ? mainEndT : g.to * pb, anim: { in: 'fade', out: 'fade', loop: g.loop || null }, z: 950 }));
   }
   if (useBrand) {
     const endLen = plan.endBeats * pb, c1 = brand.colors?.[0] || '#ff5a36', c2 = brand.colors?.[1] || '#111114';

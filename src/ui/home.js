@@ -18,6 +18,7 @@ const LOOK = {
   wedding: { g: [['#5A1F2E', '#E8A87C'], ['#2B1B17', '#D4A24C'], ['#D4A24C', '#7A1F3D']], preset: 'script', sticker: 'hearts', emoji: '💍', cta: 'Save the date' },
   sports: { g: [['#0B3D2E', '#1FB5A8'], ['#101828', '#F6A623'], ['#1FB5A8', '#0B3D2E']], preset: 'title', sticker: 'confetti', emoji: '🏆', cta: 'Champions!' },
   session: { g: [['#1E1C24', '#1FB5A8'], ['#16324F', '#F6A623'], ['#F6A623', '#1E1C24']], preset: 'clean', sticker: 'arrow', emoji: '🎤', cta: 'Register now' },
+  festival: { g: [['#7A1F3D', '#F6A623'], ['#3B1D5A', '#E0314B'], ['#F6A623', '#E0314B']], preset: 'title', sticker: 'sparkle', emoji: '🪔', cta: 'Happy festival!' },
   other: { g: [['#2A2830', '#F6A623'], ['#1FB5A8', '#2A2830'], ['#E0314B', '#F6A623']], preset: 'clean', sticker: 'sparkle', emoji: '✨', cta: 'Follow for more' },
 };
 const presetProps = id => ({ ...(TEXT_PRESETS.find(p => p.id === id)?.props || {}) });

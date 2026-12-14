@@ -20,7 +20,7 @@ test('detectCategory maps subjects to categories', () => {
 });
 
 test('six unique formats per category and at least 30 formats overall', () => {
-  assert.deepEqual(CATEGORIES.map(c => c.id), ['trip', 'event', 'wedding', 'sports', 'session', 'other']);
+  assert.deepEqual(CATEGORIES.map(c => c.id), ['trip', 'event', 'wedding', 'festival', 'sports', 'session', 'other']);
   for (const c of CATEGORIES) { const s = suggestFormats(c.id, ''); assert.equal(s.length, 6, c.id); assert.equal(new Set(s.map(f => f.id)).size, 6); }
   assert.ok(FORMATS.length >= 30, `${FORMATS.length} formats`);
   for (const f of FORMATS) { assert.ok(f.name && f.why && f.segs?.length && f.music?.bpm && f.fields, f.id); }
