@@ -1,5 +1,5 @@
 import json, os, subprocess, tempfile
-from harness import open_app, Check, sync_playwright, media
+from harness import open_app, Check, sync_playwright, media, tool
 c = Check('ui_export')
 OUT = tempfile.mkdtemp()
 
@@ -19,7 +19,7 @@ with sync_playwright() as p:
     page.wait_for_selector('#screen-editor')
     pick(page, lambda: page.get_by_role('button', name='Add clips').first.click(), [media('clip_a.mp4'), media('photo.jpg')])
     page.wait_for_function('window.__rs.app.store.project.clips.length === 2', timeout=20000)
-    page.locator('#toolbar').get_by_role('button', name='Text', exact=True).click()
+    tool(page, 'Add text')
     page.fill('#t-text', 'Export day')
     page.keyboard.press('Escape'); page.keyboard.press('Escape')
     page.locator('#toolbar').get_by_role('button', name='Audio', exact=True).click()

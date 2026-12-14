@@ -292,7 +292,7 @@ details.more{margin:4px 0 14px} details.more summary{cursor:pointer;color:var(--
 .icon-btn.issues:not(.has){color:var(--dim)}
 .icon-btn:disabled{opacity:.35;cursor:default}
 .edbar .btn.primary{margin-left:4px}
-@media (max-width:520px){.saved{display:none}.edbar .btn.primary span{display:none}.edbar .btn.primary{padding:0 12px}}
+@media (max-width:520px){.saved{display:none}.edbar .btn.primary{padding:0 14px}}
 .stage{grid-area:stage;position:relative;display:grid;place-items:center;overflow:hidden;min-height:0;background:radial-gradient(ellipse at center,#1d1b22 0%,#121115 70%)}
 .pv-wrap{position:relative;box-shadow:0 10px 40px rgba(0,0,0,.5);border-radius:4px;overflow:hidden;background:#000}
 .pv{display:block;width:100%;height:100%}
@@ -493,3 +493,42 @@ body:has(#screen-editor) .toasts{bottom:auto;top:calc(62px + env(safe-area-inset
 .mini-tool svg{color:var(--mari);flex:none}
 @media (min-width:720px){.mini-tools{grid-template-columns:repeat(4,1fr)}}
 @media (prefers-reduced-motion:reduce){.mic[aria-pressed="true"]{animation:none}}
+
+/* editor: six big buttons, rows of tools, labelled timeline rows, big play, Export label */
+.edbar .ed-name{min-width:0;flex:0 1 auto}
+#export-btn{border-radius:999px;padding:0 16px;flex:none}
+.toolbar{gap:4px;padding:8px 8px calc(8px + var(--safe-b));align-items:stretch}
+.tool{min-width:64px;min-height:64px;gap:5px;font:600 12px/1.1 var(--ui);padding:4px 2px;border-radius:14px}
+.tool .ic{width:42px;height:42px;border-radius:14px;background:var(--s2);display:grid;place-items:center;color:var(--ink);flex:none;transition:background .15s}
+.tool:hover{background:transparent}
+.tool:hover .ic{background:var(--s3)}
+.tool svg{color:var(--ink)}
+.tool .lbl{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tool.accent .ic{background:var(--mari);color:var(--mari-ink)}
+.tool.accent svg{color:var(--mari-ink)}
+.tool.back .ic{background:transparent;border:1px solid var(--line2)}
+.tool.on .ic{background:var(--mari);color:var(--mari-ink)}
+.tool.on svg{color:var(--mari-ink)}
+.toolbar.root{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));overflow:visible;gap:2px}
+.toolbar.root .tool{min-width:0}
+.transport{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;height:64px;gap:6px;padding:0 8px}
+.transport .t-left{display:flex;align-items:center;min-width:0}
+.transport .t-right{display:flex;align-items:center;justify-content:flex-end;gap:0;min-width:0}
+.tc{font-weight:700;color:var(--ink)}
+#play{width:52px;height:52px;border-radius:50%;background:var(--ink);color:var(--bg);box-shadow:0 4px 14px rgba(0,0,0,.4)}
+#play svg{width:24px;height:24px;color:var(--bg)}
+#play:hover{background:#fff}
+@media (max-width:440px){.transport .zoom,.transport .sep{display:none}}
+.tl-lab{position:sticky;left:0;z-index:4;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:46px;height:100%;pointer-events:none;color:var(--mute);background:linear-gradient(90deg,#141317 72%,rgba(20,19,23,0));vertical-align:top}
+.tl-lab b{font:700 9px/1 var(--ui);letter-spacing:.01em}
+.tl-row.ov .tl-lab,.tl-row.cap .tl-lab{flex-direction:row;gap:4px;width:auto;padding:0 14px 0 6px}
+/* first-run tips */
+.coach{position:fixed;inset:0;z-index:300}
+.coach-hole{position:absolute;border-radius:14px;box-shadow:0 0 0 9999px rgba(8,7,10,.72);border:2px solid var(--mari);transition:all .25s ease}
+.coach-card{position:absolute;left:12px;right:12px;max-width:420px;margin:0 auto;background:var(--s1);border:1px solid var(--line2);border-radius:18px;padding:16px;box-shadow:0 16px 40px rgba(0,0,0,.5)}
+.coach-count{font-size:13px;color:var(--mari);font-weight:700;margin-bottom:4px}
+.coach-card h2{font-size:19px;margin-bottom:6px}
+.coach-text{color:var(--ink);font-size:15px;line-height:1.4;margin-bottom:14px}
+.coach-actions{display:flex;justify-content:flex-end;gap:8px}
+@media (prefers-reduced-motion:reduce){.coach-hole{transition:none}}
+@media (min-width:700px){.toolbar.root{grid-template-columns:repeat(6,92px);justify-content:center}}

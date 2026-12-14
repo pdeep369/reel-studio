@@ -1,10 +1,6 @@
 """Fixes from the December feature check: each block reproduced a problem before its fix."""
-from harness import open_app, Check, sync_playwright, media
+from harness import open_app, Check, sync_playwright, media, tool
 c = Check('fixes')
-
-def tool(page, name):
-    page.locator('#toolbar').get_by_role('button', name=name, exact=True).click()
-    page.wait_for_timeout(200)
 
 def pick(page, opener, files):
     with page.expect_file_chooser() as fc:
@@ -63,7 +59,7 @@ with sync_playwright() as p:
     page.evaluate('window.__rs.editor.seek(1)'); page.wait_for_timeout(500)
     before = page.evaluate(REGION, [0.3, 0.38, 0.7, 0.46])
     page.keyboard.press('Escape')
-    tool(page, 'Text'); page.wait_for_timeout(600)
+    tool(page, 'Add text'); page.wait_for_timeout(600)
     after = page.evaluate(REGION, [0.3, 0.38, 0.7, 0.46])
     c.ok(diff(before, after) > 6, 'new text shows in the paused preview (pixel change %.1f)' % diff(before, after))
     page.keyboard.press('Escape'); page.keyboard.press('Escape')

@@ -22,6 +22,8 @@ function ovLabel(o) {
 }
 const wave = new Map(), waveLoading = new Set();
 const strips = new Map(), stripLoading = new Set();
+const OV_GROUP = { text: 'Text', emoji: 'Stickers', sticker: 'Stickers', gif: 'Pictures', image: 'Pictures', video: 'Pictures', frame: 'Frame', effect: 'Effects' };
+const LANE_ICON = { Text: 'text', Stickers: 'sticker', Pictures: 'image', Frame: 'frame', Effects: 'fx' };
 
 export function createTimeline(ed) {
   const scroller = h('div', { class: 'tl', id: 'tl', tabindex: '-1' });
@@ -46,7 +48,8 @@ export function createTimeline(ed) {
     inner.style.width = (pad * 2 + Math.max(d, 0.5) * pps) + 'px';
     paintRuler(d);
     const L = layout(p), sel = store.sel || {};
-    const main = h('div', { class: 'tl-row main' });
+    const lab = (ic, text) => h('span', { class: 'tl-lab', 'aria-hidden': 'true' }, icon(ic, 14), h('b', { text }));
+    const main = h('div', { class: 'tl-row main' }, lab('film', 'Video'));
     L.forEach(it => main.appendChild(clipBlock(it, sel.id === it.clip.id)));
     for (let i = 0; i < L.length - 1; i++) main.appendChild(trButton(L, i));
     main.appendChild(h('button', { type: 'button', class: 'tl-add', style: { left: (X(L.length ? L[L.length - 1].end : 0) + 8) + 'px' }, 'aria-label': 'Add clips at the end', title: 'Add clips', onClick: () => ed.addClips() }, icon('plus', 20)));
@@ -54,13 +57,16 @@ export function createTimeline(ed) {
     const out = [main];
     const ol = lanes(p.overlays, o => o.start, o => o.end), nOv = p.overlays.length ? Math.max(...ol) + 1 : 0;
     for (let k = 0; k < nOv; k++) {
-      const r = h('div', { class: 'tl-row ov' });
+      const here = p.overlays.filter((o, i) => ol[i] === k);
+      const counts = {}; for (const o of here) { const g = OV_GROUP[o.type] || 'Layers'; counts[g] = (counts[g] || 0) + 1; }
+      const g = Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0] || 'Layers';
+      const r = h('div', { class: 'tl-row ov' }, lab(LANE_ICON[g] || 'layers', g));
       p.overlays.forEach((o, i) => { if (ol[i] === k) r.appendChild(ovBlock(o, sel.id === o.id)); });
       out.push(r);
     }
     const caps = p.captions?.lines || [];
     if (caps.length) {
-      const r = h('div', { class: 'tl-row cap' });
+      const r = h('div', { class: 'tl-row cap' }, lab('captions', 'Captions'));
       const s = Math.min(...caps.map(l => l.start)), e = Math.max(...caps.map(l => l.end));
       const b = h('div', { class: 'tl-cap tl-block' + (sel.kind === 'captions' ? ' sel' : ''), style: { left: X(s) + 'px', width: Math.max(8, (e - s) * pps) + 'px' } }, icon('captions', 14), h('span', { text: `Captions (${caps.length})` }));
       for (const l of caps) b.appendChild(h('i', { class: 'cap-tick', style: { left: ((l.start - s) * pps) + 'px' } }));
@@ -69,7 +75,9 @@ export function createTimeline(ed) {
     }
     const al = lanes(p.audio, a => a.start, a => a.start + audioLen(a)), nAu = p.audio.length ? Math.max(...al) + 1 : 0;
     for (let k = 0; k < nAu; k++) {
-      const r = h('div', { class: 'tl-row au' });
+      const kinds = p.audio.filter((a, i) => al[i] === k).map(a => a.kind);
+      const name = kinds.every(x => x === 'voice') ? 'Voice' : kinds.every(x => x === 'sfx') ? 'Sound' : 'Music';
+      const r = h('div', { class: 'tl-row au' }, lab(name === 'Voice' ? 'mic' : 'music', name));
       p.audio.forEach((a, i) => { if (al[i] === k) r.appendChild(auBlock(a, sel.id === a.id)); });
       out.push(r);
     }

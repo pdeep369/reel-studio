@@ -24,13 +24,15 @@ def serve():
     _server = socketserver.ThreadingTCPServer(('127.0.0.1', PORT), handler)
     threading.Thread(target=_server.serve_forever, daemon=True).start()
 
-def open_app(p, viewport=(390, 844), path='/', storage_state=None, mobile=False, init_script=None):
+def open_app(p, viewport=(390, 844), path='/', storage_state=None, mobile=False, init_script=None, tips=False):
     """Returns (browser, page, errors). errors collects console errors + page errors."""
     serve()
     browser = p.chromium.launch(args=['--autoplay-policy=no-user-gesture-required'])
     ctx = browser.new_context(viewport={'width': viewport[0], 'height': viewport[1]},
                               accept_downloads=True, has_touch=mobile, is_mobile=mobile)
     page = ctx.new_page()
+    if not tips:
+        page.add_init_script("try { localStorage.setItem('rs.tips.editor', '1'); } catch (e) {}")
     if init_script:
         page.add_init_script(init_script)
     errors = []
@@ -60,3 +62,17 @@ class Check:
     def done(self):
         print(f'{self.name}: {self.passes} passed, {len(self.fails)} failed')
         sys.exit(1 if self.fails else 0)
+
+# Editor tools: the six big buttons open short rows; selections show Done first.
+GROUPS = {'Add clips': 'Add', 'Picture in picture': 'Add', 'Add text': 'Text', 'Captions': 'Text', 'Add effect': 'Effects', 'Filters': 'Effects', 'Format': 'Effects'}
+
+def tool(page, name):
+    tb = page.locator('#toolbar')
+    if tb.get_by_role('button', name=name, exact=True).count() == 0:
+        if name in GROUPS:
+            for leave in ('Done', 'Back'):
+                if tb.get_by_role('button', name=leave, exact=True).count():
+                    tb.get_by_role('button', name=leave, exact=True).click(); page.wait_for_timeout(80)
+            tb.get_by_role('button', name=GROUPS[name], exact=True).click(); page.wait_for_timeout(120)
+    tb.get_by_role('button', name=name, exact=True).click()
+    page.wait_for_timeout(200)

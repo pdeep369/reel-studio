@@ -7,6 +7,7 @@ import { createTimeline } from './timeline.js';
 import { PANELS, context, toolsFor, tfGet, tfSet, activeRegion, setActiveRegion, reverseClip } from './panels.js';
 import './panels2.js';
 import { openTryAnother } from './formats.js';
+import { maybeShowTips, showTips } from './tips.js';
 import { SHORTCUTS } from '../help.js';
 import { createPlayer } from '../player.js';
 import * as M from '../model.js';
@@ -53,15 +54,18 @@ function buildEditor() {
   const safeBtn = iconBtn('frame', 'Safe zones', () => { safe.hidden = !safe.hidden; safeBtn.setAttribute('aria-pressed', String(!safe.hidden)); }, { active: false });
   const undoBtn = iconBtn('undo', 'Undo', () => { if (undo()) toast('Undone', { ms: 1200 }); });
   const redoBtn = iconBtn('redo', 'Redo', () => { if (redo()) toast('Redone', { ms: 1200 }); });
-  const transport = h('div', { class: 'transport' }, playBtn, tc, h('span', { class: 'grow' }), undoBtn, redoBtn, h('span', { class: 'sep' }), safeBtn, iconBtn('zoomOut', 'Zoom timeline out', () => ed.timeline.zoom(1 / 1.4)), iconBtn('zoomIn', 'Zoom timeline in', () => ed.timeline.zoom(1.4)));
+  const zoomOut = iconBtn('zoomOut', 'Zoom timeline out', () => ed.timeline.zoom(1 / 1.4)), zoomIn = iconBtn('zoomIn', 'Zoom timeline in', () => ed.timeline.zoom(1.4));
+  zoomOut.classList.add('zoom'); zoomIn.classList.add('zoom');
+  const transport = h('div', { class: 'transport' }, h('div', { class: 't-left' }, tc), playBtn, h('div', { class: 't-right' }, undoBtn, redoBtn, h('span', { class: 'sep' }), safeBtn, zoomOut, zoomIn));
   const savedEl = h('span', { class: 'saved', 'aria-live': 'polite', text: 'Saved' });
   const issuesBtn = h('button', { type: 'button', class: 'icon-btn issues', id: 'issues-btn', 'aria-label': 'Issues: 0', title: 'Issues', 'data-count': '0', onClick: () => showIssues() }, icon('warn', 20), h('b', { text: '' }));
   const nameBtn = h('button', { type: 'button', class: 'ed-name', id: 'ed-name', title: 'Rename', onClick: async () => { const n = await askText('Rename reel', store.project.name); if (n && n.trim()) { edit(p => { p.name = n.trim(); }, { tl: false }); nameBtn.textContent = n.trim(); } } });
   nameBtn.textContent = store.project.name;
-  const exportBtn = btn('Export', { kind: 'primary', icon: 'export', title: 'Export', onClick: () => (openExport ? openExport(ed) : toast('Export is loading', { type: 'warn' })) });
+  const exportBtn = btn('Export', { kind: 'primary', icon: 'export', onClick: () => (openExport ? openExport(ed) : toast('Export is loading', { type: 'warn' })) });
+  exportBtn.id = 'export-btn';
   const bar = h('header', { class: 'edbar' }, btn('', { icon: 'back', kind: 'ghost', title: 'Back', onClick: () => back() }), nameBtn, h('span', { class: 'grow' }), savedEl, issuesBtn, iconBtn('more', 'More', () => moreMenu()), exportBtn);
 
-  const ed = { get time() { return player.time; }, get playing() { return player.playing; } };
+  const ed = { get time() { return player.time; }, get playing() { return player.playing; }, dockGroup: null };
   const player = createPlayer({
     canvas: pv, getProject: () => store.project, getBrand: () => store.brand, scale: 0.4,
     getRest: () => (store.sel && store.sel.kind === 'overlay' ? new Set([store.sel.id]) : null),
@@ -97,8 +101,16 @@ function buildEditor() {
   Object.assign(ed, {
     seek(t, { fromTimeline = false } = {}) { player.seek(t); if (!fromTimeline) timeline.setTime(player.time, true); updateTC(); drawUI(); if (current && ['volume', 'keyframe', 'remove', 'transform'].includes(current)) panels.refreshSoon(); },
     play() { player.play(); }, pause() { player.pause(); }, toggle() { player.toggle(); },
+    setDock(g) { ed.dockGroup = g; renderTools(); },
+    editAtPlayhead() {
+      const p = store.project, a = M.activeMain(p, player.time);
+      const it = a.length ? a[a.length - 1].clip : p.clips[0];
+      if (!it) { toast('Add clips first', { type: 'warn', fix: 'Tap Add, then Add clips' }); return; }
+      ed.select({ kind: 'clip', id: it.id });
+    },
     select(sel, { keepPanel = false } = {}) {
       store.sel = sel && sel.id ? sel : null;
+      ed.dockGroup = null;
       renderTools(); timeline.refresh(); drawUI(); if (!player.playing) player.renderNow();
       if (current && !keepPanel) {
         const cx = context(ed), ok = VALID[current] ? VALID[current].includes(cx.kind) : true;
@@ -120,7 +132,7 @@ function buildEditor() {
       const sel = store.sel && store.sel.kind === 'clip' ? store.project.clips.findIndex(c => c.id === store.sel.id) : -1;
       let ids = [];
       edit(p => { ids = appendMedia(p, items, { at: player.time, after: sel >= 0 ? sel : p.clips.length - 1 }); }, { audio: true });
-      sizeStage();
+      sizeStage(); ed.dockGroup = null; renderTools();
       toast(`${items.length} added`, { type: 'ok', ms: 2000 });
       return ids;
     },
@@ -190,7 +202,7 @@ function buildEditor() {
     boxRect(id) { const r = boxCss(id); if (!r) return null; const b = pvWrap.getBoundingClientRect(); return { x: b.left + r.cx, y: b.top + r.cy, w: r.w, h: r.h }; },
   });
 
-  function renderTools() { mount(toolbar, ...toolsFor(context(ed))); }
+  function renderTools() { toolbar.classList.toggle('root', !store.sel && !ed.dockGroup); mount(toolbar, ...toolsFor(context(ed))); }
 
   // ---------- sizing ----------
   let cssW = 0, cssH = 0;
@@ -390,6 +402,7 @@ function buildEditor() {
       store.project.meta?.formatId ? act('Try another format', 'film', () => openTryAnother()) : null,
       act('Rename', 'text', () => nameBtn.click()),
       act('Check for issues', 'warn', () => showIssues()),
+      act('Show tips', 'info', () => showTips()),
       act('Keyboard shortcuts', 'info', () => sheet('Keyboard shortcuts', h('table', { class: 'keys' }, SHORTCUTS.map(([k, v]) => h('tr', {}, h('td', {}, h('kbd', { text: k })), h('td', { text: v })))))),
       act('Help', 'help', () => go('help'))));
   }
@@ -465,6 +478,7 @@ function buildEditor() {
       if (!store.ui.storageOk) bus.emit('saved', 'off');
       const p = store.project;
       restoreMedia([...new Set(p.clips.flatMap(c => (c.regions || []).map(r => r.plate)).filter(Boolean))]).then(() => player.renderNow());
+      setTimeout(() => { if (document.getElementById('screen-editor')) maybeShowTips(); }, 400);
     },
     async leave() {
       document.removeEventListener('keydown', onKey);

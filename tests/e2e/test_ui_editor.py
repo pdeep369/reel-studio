@@ -1,12 +1,8 @@
-from harness import open_app, Check, sync_playwright, media
+from harness import open_app, Check, sync_playwright, media, tool
 c = Check('ui_editor')
 
 def P(page, js):
     return page.evaluate('() => { const p = window.__rs.app.store.project; const M = window.__rs.mods.model; return (' + js + '); }')
-
-def tool(page, name):
-    page.locator('#toolbar').get_by_role('button', name=name, exact=True).click()
-    page.wait_for_timeout(150)
 
 def esc(page):
     page.keyboard.press('Escape'); page.wait_for_timeout(100)
@@ -55,7 +51,7 @@ with sync_playwright() as p:
     # text
     esc(page)
     page.evaluate('window.__rs.editor.seek(1)')
-    tool(page, 'Text')
+    tool(page, 'Add text')
     page.fill('#t-text', 'નમસ્તે Sports Day')
     page.select_option('#t-font', 'Noto Sans Gujarati')
     page.locator('#panel').get_by_role('radio', name='Animation').click()

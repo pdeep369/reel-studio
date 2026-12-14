@@ -9,8 +9,8 @@ export function btn(label, { icon: ic, kind = '', onClick, title, id, small, dis
 export function iconBtn(ic, title, onClick, { id, cls = '', active } = {}) {
   return h('button', { type: 'button', class: `icon-btn ${cls}`, title, 'aria-label': title, onClick, id, 'aria-pressed': active == null ? null : String(!!active) }, icon(ic));
 }
-export function tool(ic, label, onClick, { active, id, disabled } = {}) {
-  return h('button', { type: 'button', class: 'tool' + (active ? ' on' : ''), onClick, id, disabled }, icon(ic, 22), h('span', { text: label }));
+export function tool(ic, label, onClick, { active, id, disabled, cls = '' } = {}) {
+  return h('button', { type: 'button', class: 'tool' + (active ? ' on' : '') + (cls ? ' ' + cls : ''), onClick, id, disabled }, h('span', { class: 'ic', 'aria-hidden': 'true' }, icon(ic, 22)), h('span', { class: 'lbl', text: label }));
 }
 /** A labelled control. Single inputs get a <label>; groups of buttons get a named group (a <label> would rename every button in it). */
 export function field(label, control, hint) {

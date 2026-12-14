@@ -38,15 +38,23 @@ export function toolsFor(cx) {
   const T = (ic, label, run, extra) => tool(ic, label, () => Promise.resolve(run()).catch(e => showError(e)), extra);
   const P = name => () => ed.openPanel(name);
   const common = [T('split', 'Split', () => ed.splitSelected()), T('duplicate', 'Duplicate', () => ed.duplicateSelected()), T('trash', 'Delete', () => ed.deleteSelected())];
-  if (!kind) return [
-    T('plus', 'Add clips', () => ed.addClips()), T('text', 'Text', () => ed.addText()), T('captions', 'Captions', P('captions')), T('sticker', 'Stickers', P('stickers')),
-    T('music', 'Audio', P('audio')), T('fx', 'Effects', P('addEffect')), T('color', 'Colour', P('colour')), T('aspect', 'Format', P('format')), T('layers', 'Picture in picture', () => ed.addPip()),
-  ];
-  if (kind === 'captions') return [T('captions', 'Captions', P('captions')), T('trash', 'Delete', () => ed.deleteSelected())];
+  if (!kind) {
+    const back = T('back', 'Back', () => ed.setDock(null), { cls: 'back' });
+    const group = (ic, label, g) => T(ic, label, () => ed.setDock(g), { cls: 'big' });
+    if (ed.dockGroup === 'add') return [back, T('plus', 'Add clips', () => ed.addClips()), T('layers', 'Picture in picture', () => ed.addPip())];
+    if (ed.dockGroup === 'text') return [back, T('text', 'Add text', () => ed.addText()), T('captions', 'Captions', P('captions'))];
+    if (ed.dockGroup === 'effects') return [back, T('fx', 'Add effect', P('addEffect')), T('color', 'Filters', P('colour')), T('aspect', 'Format', P('format'))];
+    return [
+      T('plus', 'Add', () => ed.setDock('add'), { cls: 'big accent' }), T('edit', 'Edit', () => ed.editAtPlayhead(), { cls: 'big' }), T('music', 'Audio', P('audio'), { cls: 'big' }),
+      group('text', 'Text', 'text'), T('sticker', 'Stickers', P('stickers'), { cls: 'big' }), group('fx', 'Effects', 'effects'),
+    ];
+  }
+  const done = T('check', 'Done', () => ed.select(null), { cls: 'back' });
+  if (kind === 'captions') return [done, T('captions', 'Captions', P('captions')), T('trash', 'Delete', () => ed.deleteSelected())];
   if (kind === 'clip') {
     const v = item.kind === 'video', card = item.kind === 'card';
     return [
-      T('time', 'Timing', P('timing')), common[0], v ? T('speed', 'Speed', P('speed')) : null, T('transition', 'Transition', P('transition')),
+      done, T('time', 'Timing', P('timing')), common[0], v ? T('speed', 'Speed', P('speed')) : null, T('transition', 'Transition', P('transition')),
       card ? T('color', 'Card', P('card')) : T('color', 'Colour', P('colour')), T('fx', 'Effects', P('effects')), v ? T('volume', 'Volume', P('volume')) : null,
       card ? null : T('eraser', 'Remove', P('remove')), card ? null : T('chroma', 'Cut-out', P('cutout')), T('crop', 'Transform', P('transform')), T('keyframe', 'Keyframe', P('keyframe')),
       card ? null : T('replace', 'Replace', () => ed.replaceSelected()), v ? T('freeze', 'Freeze', () => ed.freezeFrame()) : null, v ? T('reverse', 'Reverse', () => ed.reverseSelected()) : null,
@@ -56,12 +64,12 @@ export function toolsFor(cx) {
   if (kind === 'overlay') {
     const t = item.type, m = ['gif', 'image', 'video'].includes(t);
     return [
-      t === 'text' ? T('edit', 'Edit', P('text')) : T('edit', 'Edit', P(m ? 'media' : 'sticker')), T('time', 'Timing', P('timing')), T('crop', 'Transform', P('transform')),
+      done, t === 'text' ? T('edit', 'Edit', P('text')) : T('edit', 'Edit', P(m ? 'media' : 'sticker')), T('time', 'Timing', P('timing')), T('crop', 'Transform', P('transform')),
       t !== 'text' && t !== 'effect' ? T('magic', 'Animation', P('anim')) : null, m ? T('color', 'Colour', P('colour')) : null, m ? T('chroma', 'Cut-out', P('cutout')) : null,
       t === 'video' ? T('volume', 'Volume', P('volume')) : null, t !== 'effect' ? T('keyframe', 'Keyframe', P('keyframe')) : null, m ? T('replace', 'Replace', () => ed.replaceSelected()) : null, ...common,
     ].filter(Boolean);
   }
-  return [T('volume', 'Volume', P('volume')), T('time', 'Timing', P('timing')), common[0], T('beat', 'Beats', P('beats')), T('mic', 'Voice', P('voice')), T('replace', 'Replace', () => ed.replaceSelected()), common[1], common[2]];
+  return [done, T('volume', 'Volume', P('volume')), T('time', 'Timing', P('timing')), common[0], T('beat', 'Beats', P('beats')), T('mic', 'Voice', P('voice')), T('replace', 'Replace', () => ed.replaceSelected()), common[1], common[2]];
 }
 
 // ---------------- timing ----------------
