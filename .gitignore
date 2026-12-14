@@ -1,0 +1,5 @@
+node_modules/
+dist/
+tests/media/out/
+*.reelproj
+__pycache__/
